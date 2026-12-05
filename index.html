@@ -154,6 +154,7 @@
   .seg { display:flex; background:var(--surface2); border-radius:12px; padding:3px; }
   .seg button { flex:1; height:38px; border:0; border-radius:10px; background:transparent; color:var(--muted); font:inherit; font-size:14px; font-weight:500; cursor:pointer; transition:all .15s; }
   .seg button.on { background:var(--surface); color:var(--text); box-shadow:0 1px 3px rgba(0,0,0,.12); }
+  .draft-note { font-size:12px; color:var(--ok); margin-top:2px; }
   .swatches { display:flex; gap:12px; margin-top:14px; padding-left:2px; }
   .sw { width:32px; height:32px; border-radius:50%; border:0; cursor:pointer; position:relative; padding:0; }
   .sw.on::after { content:""; position:absolute; inset:-5px; border-radius:50%; border:2px solid var(--text); }
@@ -253,7 +254,7 @@
 <div class="sheet" id="formSheet">
   <div class="grab"></div>
   <div class="sheet-head">
-    <h2 id="formTitle">പുതിയ അക്കൗണ്ട്</h2>
+    <div><h2 id="formTitle">പുതിയ അക്കൗണ്ട്</h2><div class="draft-note hidden" id="draftNote">പകുതിയാക്കിയത് തുടരുന്നു</div></div>
     <button class="icon-btn muted" data-close><svg><use href="#i-x"/></svg></button>
   </div>
   <label class="lbl">Platform</label>
@@ -276,6 +277,7 @@
   <div class="stack">
     <button class="btn" id="saveBtn">Save</button>
     <button class="btn danger hidden" id="deleteBtn">Delete</button>
+    <button class="btn ghost hidden" id="discardBtn">മാറ്റങ്ങൾ ഒഴിവാക്കുക</button>
   </div>
 </div>
 
@@ -295,6 +297,15 @@
     </div>
     <div class="swatches" id="swatches"></div>
   </div>
+  <div class="panel">
+    <div class="panel-t">മറ്റ് app-ലേക്ക് പോയാൽ lock ആകുന്നത്</div>
+    <div class="seg" id="graceSeg">
+      <button data-grace="0">ഉടനെ</button>
+      <button data-grace="30">30 സെ.</button>
+      <button data-grace="60">1 മി.</button>
+      <button data-grace="300">5 മി.</button>
+    </div>
+  </div>
   <div class="menu">
     <button id="exportBtn"><svg><use href="#i-down"/></svg><span>Backup എടുക്കുക<small>Encrypted ഫയൽ ആയി download ചെയ്യും</small></span></button>
     <button id="importBtn"><svg><use href="#i-up"/></svg><span>Backup restore ചെയ്യുക<small>പഴയ backup-ൽ നിന്ന് ചേർക്കുക</small></span></button>
@@ -311,7 +322,7 @@
   <div class="menu">
     <button class="red" id="wipeBtn"><svg><use href="#i-trash"/></svg><span>എല്ലാം ഡിലീറ്റ് ചെയ്യുക</span></button>
   </div>
-  <p class="note-box">ഡാറ്റ ഈ device-ൽ മാത്രം, encrypted ആയി സൂക്ഷിക്കുന്നു. 5 മിനിറ്റ് ഉപയോഗിക്കാതിരുന്നാലോ app മാറ്റിയാലോ തനിയെ lock ആകും. ഇടയ്ക്കിടെ backup എടുത്ത് സുരക്ഷിതമായി വെക്കുക.</p>
+  <p class="note-box">ഡാറ്റ ഈ device-ൽ മാത്രം, encrypted ആയി സൂക്ഷിക്കുന്നു. 5 മിനിറ്റ് ഒന്നും ചെയ്യാതിരുന്നാൽ തനിയെ lock ആകും. പകുതിയാക്കിയ ഡാറ്റ encrypted ആയി സൂക്ഷിക്കും, unlock ചെയ്യുമ്പോൾ തിരികെ കിട്ടും. ഇടയ്ക്കിടെ backup എടുത്ത് സുരക്ഷിതമായി വെക്കുക.</p>
 </div>
 
 <div class="toast" id="toast"></div>
@@ -453,8 +464,17 @@
     if (on) { btn.dataset.h = btn.innerHTML; btn.textContent = label || "..."; }
     else if (btn.dataset.h) { btn.innerHTML = btn.dataset.h; delete btn.dataset.h; }
   }
-  function openSheet(id) { $("backdrop").classList.add("show"); $(id).classList.add("show"); }
-  function closeSheets() { $("backdrop").classList.remove("show"); document.querySelectorAll(".sheet").forEach(s => s.classList.remove("show")); }
+  const formOpen = () => $("formSheet").classList.contains("show");
+  function openSheet(id) {
+    $("backdrop").classList.add("show"); $(id).classList.add("show");
+    if (!(history.state && history.state.sheet)) history.pushState({ sheet: id }, "");
+  }
+  function hideSheets() {
+    if (formOpen()) keepDraft();      // closing the form without saving keeps what was typed
+    $("backdrop").classList.remove("show"); document.querySelectorAll(".sheet").forEach(s => s.classList.remove("show"));
+  }
+  function closeSheets() { hideSheets(); if (history.state && history.state.sheet) history.back(); }
+  window.addEventListener("popstate", hideSheets);   // phone's Back button closes the sheet, not the app
   $("backdrop").onclick = closeSheets;
   document.querySelectorAll("[data-close]").forEach(b => b.onclick = closeSheets);
   document.addEventListener("keydown", e => { if (e.key === "Escape") closeSheets(); });
@@ -512,7 +532,7 @@
       if (r.legacy) await freshVault(p, r.entries);       // upgrade old format
       else await begin(r.dek, r.entries);
       fails = 0; $("master").value = ""; msg("lockMsg", "");
-      openVault();
+      openVault(); await restoreDraft();
     } catch {
       fails++;
       msg("lockMsg", "Password തെറ്റാണ്");
@@ -524,7 +544,7 @@
   $("master").addEventListener("keydown", e => { if (e.key === "Enter") unlock(); });
   $("bioBtn").onclick = async () => {
     msg("lockMsg", "");
-    try { await withHold(unlockBio); openVault(); }
+    try { await withHold(unlockBio); openVault(); await restoreDraft(); }
     catch (e) {
       msg("lockMsg", e && e.name === "NotAllowedError" ? "റദ്ദാക്കി. വീണ്ടും ശ്രമിക്കുക അല്ലെങ്കിൽ password ഉപയോഗിക്കുക" : "Fingerprint / Face പറ്റിയില്ല. Password ഉപയോഗിക്കുക");
       $("master").focus();
@@ -532,8 +552,11 @@
   };
 
   function lock() {
-    key = null; dekRaw = null; entries = []; editingId = null; openId = null;
-    $("list").innerHTML = ""; closeSheets(); $("changeBox").classList.add("hidden");
+    const k = key, d = key ? currentDraft() : null;
+    key = null; dekRaw = null; entries = []; editingId = null; openId = null; draft = null;
+    $("backdrop").classList.remove("show"); document.querySelectorAll(".sheet").forEach(s => s.classList.remove("show"));
+    $("list").innerHTML = ""; $("changeBox").classList.add("hidden");
+    if (k) storeDraft(k, d).catch(() => {});
     for (const id of ["fUser", "fPass", "fNotes", "fLabel", "search", "oldM", "newM", "newM2"]) $(id).value = "";
     clearTimeout(lockTimer);
     $("toast").classList.remove("show");
@@ -542,7 +565,18 @@
   $("lockBtn").onclick = lock;
   function resetTimer() { if (!key) return; clearTimeout(lockTimer); lockTimer = setTimeout(lock, AUTOLOCK_MS); }
   ["click", "keydown", "touchstart", "scroll"].forEach(ev => document.addEventListener(ev, resetTimer, { passive:true }));
-  document.addEventListener("visibilitychange", () => { if (document.hidden && key && !holdLock) lock(); });
+  let hiddenAt = 0;
+  document.addEventListener("visibilitychange", () => {
+    if (!key || holdLock) return;
+    if (document.hidden) {
+      hiddenAt = Date.now();
+      storeDraft(key, currentDraft()).catch(() => {});   // safe even if the phone closes the app
+      if (prefs.grace === 0) lock();
+    } else if (hiddenAt && Date.now() - hiddenAt >= prefs.grace * 1000) {
+      lock();
+    }
+    if (!document.hidden) hiddenAt = 0;
+  });
 
   function openVault() { show("vault"); filter = "All"; render(); resetTimer(); }
 
@@ -633,6 +667,42 @@
   })();
   function syncCustom() { $("customWrap").classList.toggle("hidden", $("fPlatform").value !== "Other"); }
   $("fPlatform").onchange = () => { syncCustom(); if ($("fPlatform").value === "Other") $("fCustom").focus(); };
+  // ---------- drafts (half-typed entries survive lock / app switch) ----------
+  let draft = null;
+  function readForm() {
+    return { id: editingId, platform: $("fPlatform").value, custom: $("fCustom").value, label: $("fLabel").value,
+             user: $("fUser").value, pass: $("fPass").value, notes: $("fNotes").value };
+  }
+  function formChanged(d) {
+    const e = d.id ? entries.find(x => x.id === d.id) : null;
+    if (!e) return !!(d.custom || d.label || d.user || d.pass || d.notes);
+    const pl = d.platform === "Other" ? (d.custom.trim() || "Other") : d.platform;
+    return pl !== e.platform || d.label.trim() !== e.label || d.user.trim() !== e.user || d.pass !== e.pass || d.notes !== e.notes;
+  }
+  function currentDraft() {
+    if (!formOpen()) return draft;
+    const d = readForm();
+    return formChanged(d) ? { ...d, open: true } : null;
+  }
+  function keepDraft() { const d = readForm(); draft = formChanged(d) ? { ...d, open: false } : null; }
+  async function storeDraft(k, d) {
+    if (d) { const sealed = await seal(k, enc.encode(JSON.stringify(d))); vault.draft = sealed; }
+    else if (!vault.draft) return;
+    else delete vault.draft;
+    save();
+  }
+  async function restoreDraft() {
+    if (!vault.draft) return;
+    try { draft = JSON.parse(dec.decode(await open_(key, vault.draft))); } catch { draft = null; }
+    delete vault.draft; save();
+    if (draft && draft.id && !entries.some(x => x.id === draft.id)) draft.id = null;
+    if (draft && draft.open) {
+      openForm(draft.id ? entries.find(x => x.id === draft.id) : null);
+      toast("പകുതിയാക്കിയത് തിരിച്ചെടുത്തു");
+    }
+  }
+  function clearDraft() { draft = null; delete vault.draft; }
+
   function openForm(e) {
     editingId = e ? e.id : null;
     $("formTitle").textContent = e ? "എഡിറ്റ് ചെയ്യുക" : "പുതിയ അക്കൗണ്ട്";
@@ -646,11 +716,19 @@
     $("fPass").value = e ? e.pass : "";
     $("fNotes").value = e ? e.notes : "";
     $("fPass").type = "password";
+    const useDraft = draft && (draft.id || null) === editingId;
+    if (useDraft) {
+      $("fPlatform").value = draft.platform; $("fCustom").value = draft.custom; syncCustom();
+      $("fLabel").value = draft.label; $("fUser").value = draft.user; $("fPass").value = draft.pass; $("fNotes").value = draft.notes;
+    }
+    $("draftNote").classList.toggle("hidden", !useDraft);
+    $("discardBtn").classList.toggle("hidden", !useDraft);
     $("deleteBtn").classList.toggle("hidden", !e);
     openSheet("formSheet");
   }
-  function closeForm() { closeSheets(); editingId = null; for (const id of ["fUser", "fPass", "fNotes", "fLabel", "fCustom"]) $(id).value = ""; }
+  function closeForm() { clearDraft(); closeSheets(); clearDraft(); editingId = null; for (const id of ["fUser", "fPass", "fNotes", "fLabel", "fCustom"]) $(id).value = ""; }
   $("addBtn").onclick = () => openForm(null);
+  $("discardBtn").onclick = () => { clearDraft(); save(); closeForm(); toast("ഒഴിവാക്കി"); };
   $("togglePass").onclick = () => { $("fPass").type = $("fPass").type === "password" ? "text" : "password"; };
   $("genBtn").onclick = () => { $("fPass").value = generate(16); $("fPass").type = "text"; };
 
@@ -671,12 +749,12 @@
     if (!item.user && !item.pass) return toast("Username അല്ലെങ്കിൽ password നൽകുക");
     if (editingId) { const i = entries.findIndex(x => x.id === editingId); entries[i] = { ...entries[i], ...item }; openId = editingId; }
     else { const id = crypto.randomUUID ? crypto.randomUUID() : b64(rand(12)); entries.push({ id, created: Date.now(), ...item }); }
-    await persist(); closeForm(); render(); toast("Save ചെയ്തു");
+    clearDraft(); await persist(); closeForm(); render(); toast("Save ചെയ്തു");
   };
   $("deleteBtn").onclick = async () => {
     if (!confirm("ഈ അക്കൗണ്ട് ഡിലീറ്റ് ചെയ്യട്ടെ?")) return;
     entries = entries.filter(x => x.id !== editingId);
-    await persist(); closeForm(); render(); toast("ഡിലീറ്റ് ചെയ്തു");
+    clearDraft(); await persist(); closeForm(); render(); toast("ഡിലീറ്റ് ചെയ്തു");
   };
 
   // ---------- settings ----------
@@ -754,6 +832,16 @@
     if (prompt("എല്ലാ ഡാറ്റയും സ്ഥിരമായി പോകും. ഉറപ്പാണെങ്കിൽ DELETE എന്ന് ടൈപ്പ് ചെയ്യുക:") !== "DELETE") return;
     localStorage.removeItem(STORE); lock(); toast("എല്ലാം ഡിലീറ്റ് ചെയ്തു");
   };
+
+  // ---------- auto-lock preference ----------
+  const PREFS_KEY = "myvault.prefs";
+  let prefs = { grace: 30 };
+  try { prefs = { ...prefs, ...(JSON.parse(localStorage.getItem(PREFS_KEY)) || {}) }; } catch {}
+  function renderGrace() { document.querySelectorAll("#graceSeg button").forEach(b => b.classList.toggle("on", +b.dataset.grace === prefs.grace)); }
+  document.querySelectorAll("#graceSeg button").forEach(b => b.onclick = () => {
+    prefs.grace = +b.dataset.grace; localStorage.setItem(PREFS_KEY, JSON.stringify(prefs)); renderGrace();
+  });
+  renderGrace();
 
   // ---------- theme ----------
   const THEME_KEY = "myvault.theme";
