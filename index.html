@@ -1,0 +1,721 @@
+<!DOCTYPE html>
+<html lang="ml">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<!-- No network at all: nothing can leave this page -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data:; manifest-src 'self'; worker-src 'self'; form-action 'none'; base-uri 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#f6f6f4" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0b0b0c" media="(prefers-color-scheme: dark)">
+<title>Vault</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<style>
+  :root {
+    --bg:#f6f6f4; --surface:#ffffff; --surface2:#efefec; --line:#e6e6e2;
+    --text:#111111; --muted:#8a8a85; --accent:#111111; --onaccent:#ffffff;
+    --danger:#e5484d; --ok:#2f9e6a; --radius:18px;
+    --shadow:0 1px 2px rgba(0,0,0,.04), 0 8px 24px rgba(0,0,0,.05);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg:#0b0b0c; --surface:#161618; --surface2:#1f1f22; --line:#26262a;
+      --text:#f2f2f2; --muted:#7d7d82; --accent:#f2f2f2; --onaccent:#0b0b0c;
+      --shadow:0 1px 2px rgba(0,0,0,.4); }
+  }
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html,body { height:100%; }
+  body { margin:0; background:var(--bg); color:var(--text);
+    font:15px/1.45 -apple-system,BlinkMacSystemFont,"Inter","Segoe UI","Noto Sans Malayalam",system-ui,sans-serif;
+    -webkit-font-smoothing:antialiased; }
+  .hidden { display:none !important; }
+  svg { width:20px; height:20px; stroke:currentColor; fill:none; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; flex-shrink:0; }
+
+  /* ---------- auth screens ---------- */
+  .auth { min-height:100%; display:flex; flex-direction:column; justify-content:center; align-items:center;
+    padding:32px 24px; max-width:380px; margin:0 auto; text-align:center; }
+  .logo { width:64px; height:64px; border-radius:20px; background:var(--accent); color:var(--onaccent);
+    display:grid; place-items:center; margin-bottom:24px; }
+  .logo svg { width:28px; height:28px; }
+  .auth h1 { font-size:26px; letter-spacing:-.02em; margin:0 0 6px; font-weight:650; }
+  .auth p { color:var(--muted); margin:0 0 28px; font-size:14px; }
+  .auth .field { width:100%; }
+  .link { background:none; border:0; color:var(--muted); font:inherit; font-size:13px; margin-top:20px; cursor:pointer; text-decoration:underline; text-underline-offset:3px; }
+
+  /* ---------- inputs & buttons ---------- */
+  .field { position:relative; margin-bottom:12px; }
+  .input { width:100%; height:52px; padding:0 16px; border-radius:14px; border:1px solid var(--line);
+    background:var(--surface); color:var(--text); font:inherit; font-size:16px; outline:none; transition:border-color .15s, box-shadow .15s; }
+  textarea.input { height:auto; min-height:84px; padding:14px 16px; resize:vertical; }
+  .input:focus { border-color:var(--text); box-shadow:0 0 0 4px color-mix(in srgb, var(--text) 8%, transparent); }
+  .input.has-btn { padding-right:96px; }
+  .field .inbtns { position:absolute; right:6px; top:6px; display:flex; gap:2px; }
+  .lbl { display:block; text-align:left; font-size:12px; font-weight:550; color:var(--muted); margin:0 0 6px 4px; text-transform:uppercase; letter-spacing:.04em; }
+  .btn { height:52px; width:100%; border:0; border-radius:14px; background:var(--accent); color:var(--onaccent);
+    font:inherit; font-size:16px; font-weight:600; cursor:pointer; transition:transform .1s, opacity .15s; }
+  .btn:active { transform:scale(.98); }
+  .btn:disabled { opacity:.5; }
+  .btn.ghost { background:var(--surface2); color:var(--text); }
+  .btn.danger { background:transparent; color:var(--danger); }
+  .icon-btn { width:40px; height:40px; border-radius:12px; border:0; background:transparent; color:var(--text);
+    display:grid; place-items:center; cursor:pointer; transition:background .15s; }
+  .icon-btn:hover, .icon-btn:active { background:var(--surface2); }
+  .icon-btn.muted { color:var(--muted); }
+  .error { color:var(--danger); font-size:13px; min-height:20px; margin:2px 0 10px; text-align:left; padding-left:4px; }
+  .error.ok { color:var(--ok); }
+  .meter { display:flex; gap:4px; margin:-4px 4px 14px; }
+  .meter i { flex:1; height:3px; border-radius:2px; background:var(--line); transition:background .2s; }
+
+  /* ---------- vault ---------- */
+  .app { max-width:560px; margin:0 auto; padding:max(20px, env(safe-area-inset-top)) 20px 120px; }
+  header { display:flex; align-items:center; justify-content:space-between; margin:8px 0 20px; }
+  header h1 { font-size:30px; letter-spacing:-.03em; margin:0; font-weight:700; }
+  header .sub { color:var(--muted); font-size:13px; margin-top:2px; }
+  header .acts { display:flex; gap:4px; }
+  .search { position:relative; margin-bottom:16px; }
+  .search svg { position:absolute; left:16px; top:16px; color:var(--muted); width:18px; height:18px; }
+  .search .input { padding-left:46px; height:50px; background:var(--surface2); border-color:transparent; }
+  .search .input:focus { background:var(--surface); border-color:var(--line); box-shadow:none; }
+
+  .chips { display:flex; gap:8px; overflow-x:auto; margin:0 -20px 18px; padding:0 20px; scrollbar-width:none; }
+  .chips::-webkit-scrollbar { display:none; }
+  .chip { flex-shrink:0; height:34px; padding:0 14px; border-radius:999px; border:1px solid var(--line);
+    background:var(--surface); color:var(--text); font:inherit; font-size:13px; font-weight:500; cursor:pointer; }
+  .chip.on { background:var(--accent); color:var(--onaccent); border-color:var(--accent); }
+
+  .list { background:var(--surface); border-radius:var(--radius); box-shadow:var(--shadow); overflow:hidden; }
+  .item { border-bottom:1px solid var(--line); }
+  .item:last-child { border-bottom:0; }
+  .row { display:flex; align-items:center; gap:14px; padding:14px 16px; cursor:pointer; }
+  .av { width:42px; height:42px; border-radius:13px; display:grid; place-items:center; font-weight:650; font-size:16px; flex-shrink:0; }
+  .meta { flex:1; min-width:0; }
+  .meta .t { font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .meta .u { color:var(--muted); font-size:13px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .chev { color:var(--muted); transition:transform .2s; width:18px; height:18px; }
+  .item.open .chev { transform:rotate(90deg); }
+  .detail { display:none; padding:0 16px 16px 72px; }
+  .item.open .detail { display:block; }
+  .kv { display:flex; align-items:center; gap:6px; padding:8px 0; }
+  .kv .k { font-size:11px; text-transform:uppercase; letter-spacing:.05em; color:var(--muted); width:72px; flex-shrink:0; }
+  .kv .v { flex:1; min-width:0; font-family:ui-monospace,"SF Mono",Menlo,monospace; font-size:14px; word-break:break-all; }
+  .kv .v.note { font-family:inherit; white-space:pre-wrap; color:var(--muted); font-size:13px; }
+  .kv .icon-btn { width:34px; height:34px; border-radius:10px; }
+  .kv .icon-btn svg { width:17px; height:17px; }
+
+  .empty { text-align:center; padding:56px 24px; color:var(--muted); }
+  .empty .logo { margin:0 auto 18px; background:var(--surface2); color:var(--muted); width:56px; height:56px; border-radius:18px; }
+  .empty b { display:block; color:var(--text); font-size:16px; margin-bottom:4px; }
+
+  .fab { position:fixed; right:max(20px, calc(50% - 260px)); bottom:max(24px, env(safe-area-inset-bottom)); width:58px; height:58px;
+    border-radius:20px; border:0; background:var(--accent); color:var(--onaccent); display:grid; place-items:center;
+    box-shadow:0 10px 30px rgba(0,0,0,.18); cursor:pointer; transition:transform .15s; }
+  .fab:active { transform:scale(.94); }
+  .fab svg { width:24px; height:24px; stroke-width:2.2; }
+
+  /* ---------- sheets ---------- */
+  .backdrop { position:fixed; inset:0; background:rgba(0,0,0,.35); opacity:0; pointer-events:none; transition:opacity .25s; z-index:10; backdrop-filter:blur(2px); }
+  .backdrop.show { opacity:1; pointer-events:auto; }
+  .sheet { position:fixed; left:0; right:0; bottom:0; max-width:560px; margin:0 auto; max-height:92vh; overflow-y:auto;
+    background:var(--bg); border-radius:24px 24px 0 0; padding:10px 20px max(24px, env(safe-area-inset-bottom));
+    transform:translateY(105%); transition:transform .3s cubic-bezier(.2,.8,.2,1); z-index:11; }
+  .sheet.show { transform:none; }
+  .grab { width:38px; height:5px; border-radius:3px; background:var(--line); margin:0 auto 14px; }
+  .sheet-head { display:flex; align-items:center; justify-content:space-between; margin-bottom:18px; }
+  .sheet-head h2 { margin:0; font-size:20px; letter-spacing:-.02em; font-weight:650; }
+  .sheet .chips { margin-bottom:16px; }
+  .stack { display:flex; flex-direction:column; gap:10px; margin-top:8px; }
+
+  .menu { background:var(--surface); border-radius:var(--radius); box-shadow:var(--shadow); overflow:hidden; margin-bottom:14px; }
+  .menu button { display:flex; align-items:center; gap:14px; width:100%; padding:16px; border:0; border-bottom:1px solid var(--line);
+    background:none; color:var(--text); font:inherit; text-align:left; cursor:pointer; }
+  .menu button:last-child { border-bottom:0; }
+  .menu button span { flex:1; }
+  .menu button small { display:block; color:var(--muted); font-size:12px; margin-top:1px; }
+  .menu button.red { color:var(--danger); }
+  .note-box { color:var(--muted); font-size:12.5px; padding:0 4px; line-height:1.55; }
+
+  .switch { width:46px; height:28px; border-radius:999px; background:var(--line); position:relative; transition:background .2s; flex-shrink:0; }
+  .switch::after { content:""; position:absolute; top:3px; left:3px; width:22px; height:22px; border-radius:50%; background:#fff; box-shadow:0 1px 3px rgba(0,0,0,.25); transition:transform .2s; }
+  .switch.on { background:var(--ok); }
+  .switch.on::after { transform:translateX(18px); }
+  .menu button:disabled { opacity:.55; cursor:default; }
+  .bio-btn { display:flex; align-items:center; justify-content:center; gap:10px; margin-bottom:22px; }
+  .bio-btn svg { width:22px; height:22px; }
+  .or { display:flex; align-items:center; gap:12px; width:100%; color:var(--muted); font-size:12px; margin:0 0 18px; }
+  .or::before, .or::after { content:""; flex:1; height:1px; background:var(--line); }
+  .toast { position:fixed; left:50%; bottom:100px; transform:translate(-50%, 20px); opacity:0; background:var(--accent); color:var(--onaccent);
+    padding:10px 18px; border-radius:999px; font-size:14px; font-weight:500; transition:all .25s; z-index:20; pointer-events:none; white-space:nowrap; }
+  .toast.show { opacity:1; transform:translate(-50%, 0); }
+</style>
+</head>
+<body>
+
+<svg style="display:none" xmlns="http://www.w3.org/2000/svg">
+  <symbol id="i-lock" viewBox="0 0 24 24"><rect x="4" y="11" width="16" height="10" rx="2.5"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></symbol>
+  <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="12" height="12" rx="2.5"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/></symbol>
+  <symbol id="i-edit" viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 1 1 3 3L7 19l-4 1 1-4z"/></symbol>
+  <symbol id="i-chev" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol>
+  <symbol id="i-dice" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24"><path d="M12 3v12m0 0-4-4m4 4 4-4M4 21h16"/></symbol>
+  <symbol id="i-up" viewBox="0 0 24 24"><path d="M12 15V3m0 0L8 7m4-4 4 4M4 21h16"/></symbol>
+  <symbol id="i-key" viewBox="0 0 24 24"><circle cx="7.5" cy="15.5" r="4.5"/><path d="m10.7 12.3 9.3-9.3M17 6l3 3M14 9l2 2"/></symbol>
+  <symbol id="i-finger" viewBox="0 0 24 24"><path d="M12 11v3a7 7 0 0 1-1.5 4.3"/><path d="M8.5 10a3.5 3.5 0 0 1 7 0v3.5c0 2.2-.5 4.2-1.4 6"/><path d="M5.5 15.5c.3-1.1.5-2.3.5-3.5V10a6 6 0 0 1 9.3-5"/><path d="M18 8c.3.6.5 1.3.5 2v3c0 1-.1 2-.3 3"/><path d="M3.5 12c0-.7.1-1.4.2-2"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/></symbol>
+</svg>
+
+<!-- ============ SETUP ============ -->
+<section id="setup" class="auth hidden">
+  <div class="logo"><svg><use href="#i-lock"/></svg></div>
+  <h1>Vault ഉണ്ടാക്കാം</h1>
+  <p>ഒരു Master Password തിരഞ്ഞെടുക്കുക. ഇത് മറന്നാൽ ഡാറ്റ തിരിച്ചു കിട്ടില്ല.</p>
+  <div class="field"><input id="newMaster" class="input" type="password" placeholder="Master Password" autocomplete="new-password"></div>
+  <div class="meter" id="meter"><i></i><i></i><i></i><i></i></div>
+  <div class="field"><input id="newMaster2" class="input" type="password" placeholder="വീണ്ടും ടൈപ്പ് ചെയ്യുക" autocomplete="new-password"></div>
+  <div class="error" id="setupMsg"></div>
+  <button class="btn" id="createBtn">തുടങ്ങാം</button>
+  <button class="link" id="importFromSetup">Backup-ൽ നിന്ന് restore ചെയ്യുക</button>
+</section>
+
+<!-- ============ LOCK ============ -->
+<section id="lock" class="auth hidden">
+  <div class="logo"><svg><use href="#i-lock"/></svg></div>
+  <h1>Vault</h1>
+  <p id="lockSub">തുറക്കാൻ Master Password നൽകുക</p>
+  <button class="btn bio-btn hidden" id="bioBtn"><svg><use href="#i-finger"/></svg>Fingerprint / Face</button>
+  <div class="or hidden" id="orLine">അല്ലെങ്കിൽ password</div>
+  <div class="field"><input id="master" class="input" type="password" placeholder="Master Password" autocomplete="current-password"></div>
+  <div class="error" id="lockMsg"></div>
+  <button class="btn" id="unlockBtn">Unlock</button>
+</section>
+
+<!-- ============ VAULT ============ -->
+<section id="vault" class="app hidden">
+  <header>
+    <div><h1>Vault</h1><div class="sub" id="countText"></div></div>
+    <div class="acts">
+      <button class="icon-btn" id="settingsBtn" aria-label="Settings"><svg><use href="#i-gear"/></svg></button>
+      <button class="icon-btn" id="lockBtn" aria-label="Lock"><svg><use href="#i-lock"/></svg></button>
+    </div>
+  </header>
+  <div class="search">
+    <svg><use href="#i-search"/></svg>
+    <input id="search" class="input" placeholder="തിരയുക" autocomplete="off">
+  </div>
+  <div class="chips" id="filters"></div>
+  <div id="list"></div>
+  <button class="fab" id="addBtn" aria-label="Add"><svg><use href="#i-plus"/></svg></button>
+</section>
+
+<div class="backdrop" id="backdrop"></div>
+
+<!-- ============ ADD / EDIT SHEET ============ -->
+<div class="sheet" id="formSheet">
+  <div class="grab"></div>
+  <div class="sheet-head">
+    <h2 id="formTitle">പുതിയ അക്കൗണ്ട്</h2>
+    <button class="icon-btn muted" data-close><svg><use href="#i-x"/></svg></button>
+  </div>
+  <div class="chips" id="platformChips"></div>
+  <label class="lbl">Label</label>
+  <div class="field"><input id="fLabel" class="input" placeholder="ഉദാ: Personal, Business" autocomplete="off"></div>
+  <label class="lbl">Username / Email</label>
+  <div class="field"><input id="fUser" class="input" autocomplete="off" autocapitalize="off" spellcheck="false"></div>
+  <label class="lbl">Password</label>
+  <div class="field">
+    <input id="fPass" class="input has-btn" type="password" autocomplete="off" spellcheck="false" style="font-family:ui-monospace,Menlo,monospace">
+    <div class="inbtns">
+      <button class="icon-btn muted" id="togglePass" type="button" aria-label="Show"><svg><use href="#i-eye"/></svg></button>
+      <button class="icon-btn muted" id="genBtn" type="button" aria-label="Generate"><svg><use href="#i-dice"/></svg></button>
+    </div>
+  </div>
+  <label class="lbl">Notes</label>
+  <div class="field"><textarea id="fNotes" class="input" placeholder="Recovery email, 2FA codes..." spellcheck="false"></textarea></div>
+  <div class="stack">
+    <button class="btn" id="saveBtn">Save</button>
+    <button class="btn danger hidden" id="deleteBtn">Delete</button>
+  </div>
+</div>
+
+<!-- ============ SETTINGS SHEET ============ -->
+<div class="sheet" id="settingsSheet">
+  <div class="grab"></div>
+  <div class="sheet-head">
+    <h2>Settings</h2>
+    <button class="icon-btn muted" data-close><svg><use href="#i-x"/></svg></button>
+  </div>
+  <div class="menu">
+    <button id="exportBtn"><svg><use href="#i-down"/></svg><span>Backup എടുക്കുക<small>Encrypted ഫയൽ ആയി download ചെയ്യും</small></span></button>
+    <button id="importBtn"><svg><use href="#i-up"/></svg><span>Backup restore ചെയ്യുക<small>പഴയ backup-ൽ നിന്ന് ചേർക്കുക</small></span></button>
+    <button id="bioToggle"><svg><use href="#i-finger"/></svg><span>Fingerprint / Face Unlock<small id="bioStatus"></small></span><i class="switch" id="bioSwitch"></i></button>
+    <button id="changeMasterBtn"><svg><use href="#i-key"/></svg><span>Master Password മാറ്റുക</span><svg class="chev"><use href="#i-chev"/></svg></button>
+  </div>
+  <div class="hidden" id="changeBox" style="margin-bottom:14px">
+    <div class="field"><input id="oldM" class="input" type="password" placeholder="ഇപ്പോഴത്തെ password"></div>
+    <div class="field"><input id="newM" class="input" type="password" placeholder="പുതിയ password (10+)"></div>
+    <div class="field"><input id="newM2" class="input" type="password" placeholder="പുതിയത് വീണ്ടും"></div>
+    <div class="error" id="changeMsg"></div>
+    <button class="btn" id="doChange">മാറ്റുക</button>
+  </div>
+  <div class="menu">
+    <button class="red" id="wipeBtn"><svg><use href="#i-trash"/></svg><span>എല്ലാം ഡിലീറ്റ് ചെയ്യുക</span></button>
+  </div>
+  <p class="note-box">ഡാറ്റ ഈ device-ൽ മാത്രം, encrypted ആയി സൂക്ഷിക്കുന്നു. 5 മിനിറ്റ് ഉപയോഗിക്കാതിരുന്നാലോ app മാറ്റിയാലോ തനിയെ lock ആകും. ഇടയ്ക്കിടെ backup എടുത്ത് സുരക്ഷിതമായി വെക്കുക.</p>
+</div>
+
+<div class="toast" id="toast"></div>
+<input type="file" id="fileIn" accept=".json,application/json" class="hidden">
+
+<script>
+"use strict";
+(() => {
+  const STORE = "myvault.v1";
+  const ITER = 600000;              // PBKDF2-SHA256 iterations
+  const AUTOLOCK_MS = 5 * 60 * 1000;
+  const enc = new TextEncoder(), dec = new TextDecoder();
+  const $ = id => document.getElementById(id);
+  const icon = n => `<svg><use href="#i-${n}"/></svg>`;
+
+  const PLATFORMS = ["Instagram", "Facebook", "Threads", "Gmail", "WhatsApp", "X", "YouTube", "Telegram", "Bank", "Other"];
+  const TINT = { Instagram:"#e1306c", Facebook:"#1877f2", Threads:"#777", Gmail:"#ea4335", WhatsApp:"#25d366", X:"#777", YouTube:"#ff0033", Telegram:"#229ed9", Bank:"#c79a2b", Other:"#8a8a85" };
+
+  /*
+   * Storage format v2:
+   *   data   = entries encrypted with a random 256-bit data key (DEK)
+   *   wrapPw = DEK encrypted with a key derived from the master password (PBKDF2)
+   *   bio    = DEK encrypted with a key from the device's passkey (WebAuthn PRF), optional
+   * The DEK only exists in memory while unlocked.
+   */
+  let vault = null;     // stored object
+  let dekRaw = null;    // Uint8Array, memory only
+  let key = null;       // CryptoKey for DEK
+  let entries = [];
+  let editingId = null, lockTimer = null, filter = "All", formPlatform = "Instagram", openId = null;
+  let holdLock = false; // true while a system dialog (file picker, biometric) is open
+
+  // ---------- crypto ----------
+  const b64 = buf => btoa(String.fromCharCode(...new Uint8Array(buf)));
+  const unb64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+  const rand = n => crypto.getRandomValues(new Uint8Array(n));
+
+  async function pwKek(password, saltBytes, iter) {
+    const base = await crypto.subtle.importKey("raw", enc.encode(password), "PBKDF2", false, ["deriveKey"]);
+    return crypto.subtle.deriveKey({ name:"PBKDF2", salt:saltBytes, iterations:iter, hash:"SHA-256" },
+      base, { name:"AES-GCM", length:256 }, false, ["encrypt", "decrypt"]);
+  }
+  async function seal(k, bytes) {
+    const iv = rand(12);
+    return { iv: b64(iv), data: b64(await crypto.subtle.encrypt({ name:"AES-GCM", iv }, k, bytes)) };
+  }
+  async function open_(k, w) {
+    return new Uint8Array(await crypto.subtle.decrypt({ name:"AES-GCM", iv: unb64(w.iv) }, k, unb64(w.data)));
+  }
+  const importDek = raw => crypto.subtle.importKey("raw", raw, "AES-GCM", false, ["encrypt", "decrypt"]);
+
+  async function setPassword(password) {      // (re)wrap current DEK with a password
+    const salt = rand(16);
+    vault.salt = b64(salt); vault.iter = ITER; vault.kdf = "PBKDF2-SHA256";
+    vault.wrapPw = await seal(await pwKek(password, salt, ITER), dekRaw);
+  }
+  // Opens any stored/backup blob with a password. Throws on wrong password.
+  async function openWithPassword(password, blob) {
+    if (blob.v === 1) {   // old format: data encrypted directly with password key
+      const k = await pwKek(password, unb64(blob.salt), blob.iter);
+      const obj = JSON.parse(dec.decode(await open_(k, blob)));
+      return { entries: obj.entries || [], dek: null, legacy: true };
+    }
+    const k = await pwKek(password, unb64(blob.salt), blob.iter);
+    const dek = await open_(k, blob.wrapPw);
+    const obj = JSON.parse(dec.decode(await open_(await importDek(dek), blob)));
+    return { entries: obj.entries || [], dek, legacy: false };
+  }
+  async function decryptWithDek(dek, blob) {
+    return JSON.parse(dec.decode(await open_(await importDek(dek), blob))).entries || [];
+  }
+  function save() { localStorage.setItem(STORE, JSON.stringify(vault)); }
+  async function persist() {
+    const s = await seal(key, enc.encode(JSON.stringify({ entries })));
+    vault.iv = s.iv; vault.data = s.data;
+    save();
+  }
+  async function begin(dek, list) { dekRaw = dek; key = await importDek(dek); entries = list; }
+  async function freshVault(password, list) {   // new DEK + password
+    vault = { app:"myvault", v:2 };
+    await begin(rand(32), list);
+    await setPassword(password);
+    await persist();
+  }
+  const loadStored = () => { try { return JSON.parse(localStorage.getItem(STORE)); } catch { return null; } };
+
+  // ---------- biometrics (WebAuthn PRF) ----------
+  const bioPossible = () => window.isSecureContext && !!window.PublicKeyCredential && !!navigator.credentials;
+  async function bioAvailable() {
+    if (!bioPossible()) return false;
+    try { return await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable(); } catch { return false; }
+  }
+  async function bioKek(prfOut) {
+    const base = await crypto.subtle.importKey("raw", prfOut, "HKDF", false, ["deriveKey"]);
+    return crypto.subtle.deriveKey({ name:"HKDF", hash:"SHA-256", salt:new Uint8Array(32), info:enc.encode("myvault-bio-v1") },
+      base, { name:"AES-GCM", length:256 }, false, ["encrypt", "decrypt"]);
+  }
+  async function withHold(fn) { holdLock = true; try { return await fn(); } finally { holdLock = false; resetTimer(); } }
+  async function prfGet(credId, prfSalt) {
+    const cred = await navigator.credentials.get({ publicKey: {
+      challenge: rand(32), allowCredentials: [{ type:"public-key", id: credId }],
+      userVerification: "required", timeout: 60000,
+      extensions: { prf: { eval: { first: prfSalt } } } } });
+    const r = cred.getClientExtensionResults().prf?.results?.first;
+    if (!r) throw new Error("noprf");
+    return new Uint8Array(r);
+  }
+  async function enableBio() {
+    const prfSalt = rand(32);
+    const cred = await navigator.credentials.create({ publicKey: {
+      rp: { name: "Vault" },
+      user: { id: rand(16), name: "Vault", displayName: "Vault" },
+      challenge: rand(32),
+      pubKeyCredParams: [{ type:"public-key", alg:-7 }, { type:"public-key", alg:-257 }],
+      authenticatorSelection: { authenticatorAttachment:"platform", residentKey:"preferred", userVerification:"required" },
+      timeout: 60000,
+      extensions: { prf: { eval: { first: prfSalt } } } } });
+    const ext = cred.getClientExtensionResults();
+    if (!ext.prf || ext.prf.enabled === false) throw new Error("noprf");
+    let out = ext.prf.results?.first;
+    out = out ? new Uint8Array(out) : await prfGet(new Uint8Array(cred.rawId), prfSalt);
+    vault.bio = { cred: b64(cred.rawId), salt: b64(prfSalt), ...(await seal(await bioKek(out), dekRaw)) };
+    save();
+  }
+  async function unlockBio() {
+    const b = vault.bio;
+    const out = await prfGet(unb64(b.cred), unb64(b.salt));
+    const dek = await open_(await bioKek(out), b);
+    await begin(dek, await decryptWithDek(dek, vault));
+  }
+
+  // ---------- ui helpers ----------
+  function show(view) { for (const v of ["setup", "lock", "vault"]) $(v).classList.toggle("hidden", v !== view); }
+  function msg(id, text, ok) { $(id).textContent = text || ""; $(id).classList.toggle("ok", !!ok); }
+  let toastT;
+  function toast(t) { const el = $("toast"); el.textContent = t; el.classList.add("show"); clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove("show"), 1900); }
+  function busy(btn, on, label) {
+    btn.disabled = on;
+    if (on) { btn.dataset.h = btn.innerHTML; btn.textContent = label || "..."; }
+    else if (btn.dataset.h) { btn.innerHTML = btn.dataset.h; delete btn.dataset.h; }
+  }
+  function openSheet(id) { $("backdrop").classList.add("show"); $(id).classList.add("show"); }
+  function closeSheets() { $("backdrop").classList.remove("show"); document.querySelectorAll(".sheet").forEach(s => s.classList.remove("show")); }
+  $("backdrop").onclick = closeSheets;
+  document.querySelectorAll("[data-close]").forEach(b => b.onclick = closeSheets);
+  document.addEventListener("keydown", e => { if (e.key === "Escape") closeSheets(); });
+  const avatar = p => { const c = TINT[p] || TINT.Other; return `background:color-mix(in srgb, ${c} 14%, transparent);color:${c}`; };
+
+  async function start() {
+    if (!window.crypto || !crypto.subtle) {
+      document.body.innerHTML = "<div class='auth'><h1>ഇവിടെ പ്രവർത്തിക്കില്ല</h1><p>Chrome / Safari / Firefox-ന്റെ പുതിയ version-ൽ തുറക്കുക.</p></div>";
+      return;
+    }
+    vault = loadStored();
+    if (!vault) { show("setup"); $("newMaster").focus(); return; }
+    show("lock");
+    const bio = !!vault.bio && await bioAvailable();
+    $("bioBtn").classList.toggle("hidden", !bio);
+    $("orLine").classList.toggle("hidden", !bio);
+    $("lockSub").textContent = bio ? "Fingerprint / Face ഉപയോഗിച്ച് തുറക്കുക" : "തുറക്കാൻ Master Password നൽകുക";
+    if (!bio) $("master").focus();
+  }
+
+  // ---------- setup ----------
+  function strength(p) {
+    let s = 0;
+    if (p.length >= 10) s++; if (p.length >= 14) s++;
+    if (/[a-z]/.test(p) && /[A-Z]/.test(p)) s++; if (/\d/.test(p) && /[^A-Za-z0-9]/.test(p)) s++;
+    return s;
+  }
+  $("newMaster").addEventListener("input", e => {
+    const s = strength(e.target.value), col = s <= 1 ? "var(--danger)" : s <= 2 ? "#e5a00d" : "var(--ok)";
+    [...$("meter").children].forEach((b, i) => b.style.background = i < s ? col : "");
+  });
+  async function create() {
+    const p = $("newMaster").value, p2 = $("newMaster2").value;
+    if (p.length < 10) return msg("setupMsg", "കുറഞ്ഞത് 10 അക്ഷരം വേണം");
+    if (p !== p2) return msg("setupMsg", "രണ്ടും ഒരുപോലെയല്ല");
+    msg("setupMsg", "");
+    busy($("createBtn"), true, "ഉണ്ടാക്കുന്നു…");
+    await freshVault(p, []);
+    $("newMaster").value = $("newMaster2").value = "";
+    busy($("createBtn"), false);
+    openVault();
+    if (await bioAvailable()) setTimeout(() => toast("Settings-ൽ Fingerprint / Face ഓൺ ആക്കാം"), 600);
+  }
+  $("createBtn").onclick = create;
+  $("newMaster2").addEventListener("keydown", e => { if (e.key === "Enter") create(); });
+
+  // ---------- unlock / lock ----------
+  let fails = 0;
+  async function unlock() {
+    const p = $("master").value;
+    if (!p || $("unlockBtn").disabled) return;
+    busy($("unlockBtn"), true, "തുറക്കുന്നു…");
+    try {
+      const r = await openWithPassword(p, vault);
+      if (r.legacy) await freshVault(p, r.entries);       // upgrade old format
+      else await begin(r.dek, r.entries);
+      fails = 0; $("master").value = ""; msg("lockMsg", "");
+      openVault();
+    } catch {
+      fails++;
+      msg("lockMsg", "Password തെറ്റാണ്");
+      await new Promise(r => setTimeout(r, Math.min(1000 * 2 ** (fails - 1), 30000)));
+    }
+    busy($("unlockBtn"), false);
+  }
+  $("unlockBtn").onclick = unlock;
+  $("master").addEventListener("keydown", e => { if (e.key === "Enter") unlock(); });
+  $("bioBtn").onclick = async () => {
+    msg("lockMsg", "");
+    try { await withHold(unlockBio); openVault(); }
+    catch (e) {
+      msg("lockMsg", e && e.name === "NotAllowedError" ? "റദ്ദാക്കി. വീണ്ടും ശ്രമിക്കുക അല്ലെങ്കിൽ password ഉപയോഗിക്കുക" : "Fingerprint / Face പറ്റിയില്ല. Password ഉപയോഗിക്കുക");
+      $("master").focus();
+    }
+  };
+
+  function lock() {
+    key = null; dekRaw = null; entries = []; editingId = null; openId = null;
+    $("list").innerHTML = ""; closeSheets(); $("changeBox").classList.add("hidden");
+    for (const id of ["fUser", "fPass", "fNotes", "fLabel", "search", "oldM", "newM", "newM2"]) $(id).value = "";
+    clearTimeout(lockTimer);
+    $("toast").classList.remove("show");
+    start();
+  }
+  $("lockBtn").onclick = lock;
+  function resetTimer() { if (!key) return; clearTimeout(lockTimer); lockTimer = setTimeout(lock, AUTOLOCK_MS); }
+  ["click", "keydown", "touchstart", "scroll"].forEach(ev => document.addEventListener(ev, resetTimer, { passive:true }));
+  document.addEventListener("visibilitychange", () => { if (document.hidden && key && !holdLock) lock(); });
+
+  function openVault() { show("vault"); filter = "All"; render(); resetTimer(); }
+
+  // ---------- list ----------
+  function renderFilters() {
+    const used = ["All", ...PLATFORMS.filter(p => entries.some(e => e.platform === p))];
+    if (!used.includes(filter)) filter = "All";
+    const box = $("filters"); box.innerHTML = "";
+    box.classList.toggle("hidden", used.length <= 2);
+    for (const p of used) {
+      const b = document.createElement("button");
+      b.className = "chip" + (p === filter ? " on" : "");
+      b.textContent = p === "All" ? "എല്ലാം" : p;
+      b.onclick = () => { filter = p; render(); };
+      box.appendChild(b);
+    }
+  }
+  function render() {
+    renderFilters();
+    const q = $("search").value.trim().toLowerCase();
+    const shown = entries
+      .filter(e => filter === "All" || e.platform === filter)
+      .filter(e => !q || [e.platform, e.label, e.user, e.notes].join(" ").toLowerCase().includes(q))
+      .sort((a, b) => (a.platform + a.label).localeCompare(b.platform + b.label));
+    $("countText").textContent = `${entries.length} അക്കൗണ്ടുകൾ`;
+    const list = $("list"); list.innerHTML = ""; list.className = "";
+    if (!shown.length) {
+      list.innerHTML = entries.length
+        ? `<div class="empty"><b>ഒന്നും കണ്ടില്ല</b>വേറെ വാക്ക് കൊണ്ട് തിരയൂ</div>`
+        : `<div class="empty"><div class="logo">${icon("lock")}</div><b>Vault കാലിയാണ്</b>താഴെയുള്ള + അമർത്തി ആദ്യത്തെ അക്കൗണ്ട് ചേർക്കൂ</div>`;
+      return;
+    }
+    list.className = "list";
+    for (const e of shown) list.appendChild(itemEl(e));
+  }
+  function itemEl(e) {
+    const it = document.createElement("div");
+    it.className = "item" + (openId === e.id ? " open" : "");
+    it.innerHTML = `
+      <div class="row">
+        <div class="av" style="${avatar(e.platform)}"></div>
+        <div class="meta"><div class="t"></div><div class="u"></div></div>
+        <svg class="chev"><use href="#i-chev"/></svg>
+      </div>
+      <div class="detail">
+        <div class="kv"><span class="k">User</span><span class="v" data-f="user"></span>
+          <button class="icon-btn muted" data-a="cu">${icon("copy")}</button></div>
+        <div class="kv"><span class="k">Password</span><span class="v" data-f="pass">••••••••••</span>
+          <button class="icon-btn muted" data-a="sp">${icon("eye")}</button>
+          <button class="icon-btn muted" data-a="cp">${icon("copy")}</button></div>
+        <div class="kv note-row"><span class="k">Notes</span><span class="v note" data-f="notes"></span></div>
+        <div class="kv"><span class="k"></span><button class="chip" data-a="ed" style="display:flex;align-items:center;gap:6px">${icon("edit").replace("<svg>", '<svg style="width:15px;height:15px">')}Edit</button></div>
+      </div>`;
+    it.querySelector(".av").textContent = (e.platform || "?")[0];
+    it.querySelector(".t").textContent = e.label ? `${e.platform} · ${e.label}` : e.platform;
+    it.querySelector(".u").textContent = e.user || "—";
+    it.querySelector('[data-f="user"]').textContent = e.user || "—";
+    it.querySelector('[data-f="notes"]').textContent = e.notes || "";
+    if (!e.notes) it.querySelector(".note-row").remove();
+    const pw = it.querySelector('[data-f="pass"]');
+    let vis = false;
+    it.querySelector(".row").onclick = () => {
+      const was = it.classList.contains("open");
+      document.querySelectorAll(".item.open").forEach(x => x.classList.remove("open"));
+      if (!was) { it.classList.add("open"); openId = e.id; } else openId = null;
+    };
+    it.querySelector('[data-a="sp"]').onclick = () => { vis = !vis; pw.textContent = vis ? e.pass : "••••••••••"; };
+    it.querySelector('[data-a="cp"]').onclick = () => copy(e.pass, "Password copy ചെയ്തു");
+    it.querySelector('[data-a="cu"]').onclick = () => copy(e.user, "Username copy ചെയ്തു");
+    it.querySelector('[data-a="ed"]').onclick = () => openForm(e);
+    return it;
+  }
+  $("search").addEventListener("input", render);
+
+  async function copy(text, note) {
+    try {
+      await navigator.clipboard.writeText(text);
+      toast(note);
+      setTimeout(async () => { try { if ((await navigator.clipboard.readText()) === text) await navigator.clipboard.writeText(""); } catch { try { await navigator.clipboard.writeText(""); } catch {} } }, 30000);
+    } catch { toast("Copy പറ്റിയില്ല"); }
+  }
+
+  // ---------- form ----------
+  function renderPlatformChips() {
+    const box = $("platformChips"); box.innerHTML = "";
+    for (const p of PLATFORMS) {
+      const b = document.createElement("button");
+      b.className = "chip" + (p === formPlatform ? " on" : "");
+      b.textContent = p; b.type = "button";
+      b.onclick = () => { formPlatform = p; renderPlatformChips(); };
+      box.appendChild(b);
+    }
+  }
+  function openForm(e) {
+    editingId = e ? e.id : null;
+    $("formTitle").textContent = e ? "എഡിറ്റ് ചെയ്യുക" : "പുതിയ അക്കൗണ്ട്";
+    formPlatform = e ? (PLATFORMS.includes(e.platform) ? e.platform : "Other") : (filter !== "All" ? filter : "Instagram");
+    renderPlatformChips();
+    $("fLabel").value = e ? e.label : "";
+    $("fUser").value = e ? e.user : "";
+    $("fPass").value = e ? e.pass : "";
+    $("fNotes").value = e ? e.notes : "";
+    $("fPass").type = "password";
+    $("deleteBtn").classList.toggle("hidden", !e);
+    openSheet("formSheet");
+  }
+  function closeForm() { closeSheets(); editingId = null; for (const id of ["fUser", "fPass", "fNotes", "fLabel"]) $(id).value = ""; }
+  $("addBtn").onclick = () => openForm(null);
+  $("togglePass").onclick = () => { $("fPass").type = $("fPass").type === "password" ? "text" : "password"; };
+  $("genBtn").onclick = () => { $("fPass").value = generate(16); $("fPass").type = "text"; };
+
+  function generate(n) {
+    const sets = ["ABCDEFGHJKLMNPQRSTUVWXYZ", "abcdefghijkmnopqrstuvwxyz", "23456789", "!@#$%^&*-_=+?"];
+    const all = sets.join("");
+    const randInt = m => { const r = new Uint32Array(1); const lim = Math.floor(2 ** 32 / m) * m; do crypto.getRandomValues(r); while (r[0] >= lim); return r[0] % m; };
+    const pick = s => s[randInt(s.length)];
+    const out = sets.map(pick);
+    while (out.length < n) out.push(pick(all));
+    for (let i = out.length - 1; i > 0; i--) { const j = randInt(i + 1); [out[i], out[j]] = [out[j], out[i]]; }
+    return out.join("");
+  }
+
+  $("saveBtn").onclick = async () => {
+    const item = { platform: formPlatform, label: $("fLabel").value.trim(), user: $("fUser").value.trim(), pass: $("fPass").value, notes: $("fNotes").value, updated: Date.now() };
+    if (!item.user && !item.pass) return toast("Username അല്ലെങ്കിൽ password നൽകുക");
+    if (editingId) { const i = entries.findIndex(x => x.id === editingId); entries[i] = { ...entries[i], ...item }; openId = editingId; }
+    else { const id = crypto.randomUUID ? crypto.randomUUID() : b64(rand(12)); entries.push({ id, created: Date.now(), ...item }); }
+    await persist(); closeForm(); render(); toast("Save ചെയ്തു");
+  };
+  $("deleteBtn").onclick = async () => {
+    if (!confirm("ഈ അക്കൗണ്ട് ഡിലീറ്റ് ചെയ്യട്ടെ?")) return;
+    entries = entries.filter(x => x.id !== editingId);
+    await persist(); closeForm(); render(); toast("ഡിലീറ്റ് ചെയ്തു");
+  };
+
+  // ---------- settings ----------
+  async function renderBio() {
+    const on = !!vault.bio, ok = await bioAvailable();
+    $("bioSwitch").classList.toggle("on", on);
+    $("bioToggle").disabled = !ok && !on;
+    $("bioStatus").textContent =
+      location.protocol === "file:" ? "ഫയൽ ആയി തുറക്കുമ്പോൾ പറ്റില്ല, website ആയി തുറക്കണം" :
+      !ok ? (on ? "ഈ device-ൽ ഇപ്പോൾ ലഭ്യമല്ല" : "ഈ device / browser-ൽ ലഭ്യമല്ല") :
+      on ? "ഓൺ ആണ്" : "ഫോണിന്റെ fingerprint / face lock ഉപയോഗിച്ച് തുറക്കാം";
+  }
+  $("settingsBtn").onclick = () => { renderBio(); openSheet("settingsSheet"); };
+  $("bioToggle").onclick = async () => {
+    if (vault.bio) {
+      if (!confirm("Fingerprint / Face unlock ഓഫ് ആക്കട്ടെ?")) return;
+      delete vault.bio; save(); renderBio(); toast("ഓഫ് ആക്കി");
+      return;
+    }
+    try { await withHold(enableBio); toast("Fingerprint / Face ഓൺ ആക്കി"); }
+    catch (e) {
+      toast(e && e.message === "noprf" ? "ഈ ഫോൺ/browser ഇത് support ചെയ്യുന്നില്ല"
+          : e && e.name === "NotAllowedError" ? "റദ്ദാക്കി" : "പറ്റിയില്ല, വീണ്ടും ശ്രമിക്കുക");
+    }
+    renderBio();
+  };
+  $("exportBtn").onclick = () => {
+    const copyV = { ...vault }; delete copyV.bio;   // passkey only works on this device
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([JSON.stringify(copyV)], { type:"application/json" }));
+    a.download = `vault-backup-${new Date().toISOString().slice(0, 10)}.json`;
+    a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    toast("Backup download ചെയ്തു");
+  };
+  const pickFile = () => {
+    holdLock = true;
+    window.addEventListener("focus", () => setTimeout(() => { holdLock = false; }, 1500), { once: true });
+    $("fileIn").click();
+  };
+  $("importBtn").onclick = pickFile; $("importFromSetup").onclick = pickFile;
+  $("fileIn").onchange = async ev => {
+    const f = ev.target.files[0]; ev.target.value = "";
+    holdLock = false;
+    if (!f) return;
+    if (!key && loadStored()) return alert("ആദ്യം Vault unlock ചെയ്യുക, പിന്നെ Settings-ൽ നിന്ന് restore ചെയ്യുക.");
+    let blob;
+    try { blob = JSON.parse(await f.text()); if (blob.app !== "myvault") throw 0; } catch { return alert("ഇത് ശരിയായ backup ഫയൽ അല്ല."); }
+    const p = prompt("ഈ backup-ന്റെ Master Password നൽകുക:");
+    if (!p) return;
+    let r;
+    try { r = await openWithPassword(p, blob); } catch { return alert("Password തെറ്റാണ്."); }
+    if (key) {
+      const map = new Map(entries.map(e => [e.id, e]));
+      for (const e of r.entries) if (!map.has(e.id) || (e.updated || 0) > (map.get(e.id).updated || 0)) map.set(e.id, e);
+      entries = [...map.values()];
+      await persist(); closeSheets(); render(); toast(`${r.entries.length} എണ്ണം ചേർത്തു`);
+    } else {
+      await freshVault(p, r.entries); openVault(); toast("Restore ചെയ്തു");
+    }
+  };
+  $("changeMasterBtn").onclick = () => $("changeBox").classList.toggle("hidden");
+  $("doChange").onclick = async () => {
+    const o = $("oldM").value, n = $("newM").value, n2 = $("newM2").value;
+    if (n.length < 10) return msg("changeMsg", "പുതിയത് കുറഞ്ഞത് 10 അക്ഷരം വേണം");
+    if (n !== n2) return msg("changeMsg", "പുതിയ password-കൾ ഒരുപോലെയല്ല");
+    busy($("doChange"), true, "മാറ്റുന്നു…");
+    try { await openWithPassword(o, vault); }
+    catch { busy($("doChange"), false); return msg("changeMsg", "ഇപ്പോഴത്തെ password തെറ്റാണ്"); }
+    await setPassword(n); save();
+    for (const id of ["oldM", "newM", "newM2"]) $(id).value = "";
+    busy($("doChange"), false);
+    msg("changeMsg", "മാറ്റി. പുതിയ backup എടുക്കാൻ മറക്കരുത്.", true);
+  };
+  $("wipeBtn").onclick = () => {
+    if (prompt("എല്ലാ ഡാറ്റയും സ്ഥിരമായി പോകും. ഉറപ്പാണെങ്കിൽ DELETE എന്ന് ടൈപ്പ് ചെയ്യുക:") !== "DELETE") return;
+    localStorage.removeItem(STORE); lock(); toast("എല്ലാം ഡിലീറ്റ് ചെയ്തു");
+  };
+
+  // offline app (only when served from a website)
+  if ("serviceWorker" in navigator && window.isSecureContext && location.protocol !== "file:") {
+    navigator.serviceWorker.register("sw.js").catch(() => {});
+  }
+
+  start();
+})();
+</script>
+</body>
+</html>
