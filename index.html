@@ -6,8 +6,16 @@
 <!-- No network at all: nothing can leave this page -->
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data:; manifest-src 'self'; worker-src 'self'; form-action 'none'; base-uri 'none'">
 <meta name="referrer" content="no-referrer">
-<meta name="theme-color" content="#f6f6f4" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#0b0b0c" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" id="themeColor" content="#f6f6f4">
+<script>
+  // Apply saved theme before the page draws (not secret, so stored in plain form)
+  (function () {
+    var t = {}; try { t = JSON.parse(localStorage.getItem("myvault.theme")) || {}; } catch (e) {}
+    var r = document.documentElement;
+    r.dataset.mode = t.mode || "system";
+    if (t.accent && t.accent !== "mono") r.dataset.accent = t.accent;
+  })();
+</script>
 <title>Vault</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
@@ -19,12 +27,21 @@
     --text:#111111; --muted:#8a8a85; --accent:#111111; --onaccent:#ffffff;
     --danger:#e5484d; --ok:#2f9e6a; --radius:18px;
     --shadow:0 1px 2px rgba(0,0,0,.04), 0 8px 24px rgba(0,0,0,.05);
+    color-scheme:light;
   }
-  @media (prefers-color-scheme: dark) {
-    :root { --bg:#0b0b0c; --surface:#161618; --surface2:#1f1f22; --line:#26262a;
+  :root[data-mode="dark"] { --bg:#0b0b0c; --surface:#161618; --surface2:#1f1f22; --line:#26262a;
       --text:#f2f2f2; --muted:#7d7d82; --accent:#f2f2f2; --onaccent:#0b0b0c;
-      --shadow:0 1px 2px rgba(0,0,0,.4); }
+      --shadow:0 1px 2px rgba(0,0,0,.4); color-scheme:dark; }
+  @media (prefers-color-scheme: dark) {
+    :root[data-mode="system"] { --bg:#0b0b0c; --surface:#161618; --surface2:#1f1f22; --line:#26262a;
+      --text:#f2f2f2; --muted:#7d7d82; --accent:#f2f2f2; --onaccent:#0b0b0c;
+      --shadow:0 1px 2px rgba(0,0,0,.4); color-scheme:dark; }
   }
+  :root[data-accent="blue"]   { --accent:#3b6ef5; --onaccent:#fff; }
+  :root[data-accent="violet"] { --accent:#7c5cf0; --onaccent:#fff; }
+  :root[data-accent="green"]  { --accent:#1f9d6b; --onaccent:#fff; }
+  :root[data-accent="rose"]   { --accent:#e14b7a; --onaccent:#fff; }
+  :root[data-accent="orange"] { --accent:#ea7a1f; --onaccent:#fff; }
   * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
   html,body { height:100%; }
   body { margin:0; background:var(--bg); color:var(--text);
@@ -125,6 +142,21 @@
   .sheet-head { display:flex; align-items:center; justify-content:space-between; margin-bottom:18px; }
   .sheet-head h2 { margin:0; font-size:20px; letter-spacing:-.02em; font-weight:650; }
   .sheet .chips { margin-bottom:16px; }
+  select.input { appearance:none; -webkit-appearance:none; cursor:pointer; padding-right:44px;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238a8a85' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+    background-repeat:no-repeat; background-position:right 16px center; background-size:18px; }
+  .toolbar { display:flex; gap:10px; margin-bottom:16px; }
+  .toolbar .search { flex:1; margin:0; }
+  select.filter { width:auto; max-width:45%; flex-shrink:0; height:50px; padding-right:38px; background-position:right 12px center; text-overflow:ellipsis; background-color:var(--surface2); border-color:transparent; font-size:14px; font-weight:500; padding-left:14px; }
+  select.filter.on { background-color:var(--accent); color:var(--onaccent); }
+  .panel { background:var(--surface); border-radius:var(--radius); box-shadow:var(--shadow); padding:16px; margin-bottom:14px; }
+  .panel-t { font-size:12px; font-weight:550; color:var(--muted); text-transform:uppercase; letter-spacing:.04em; margin:0 0 10px 2px; }
+  .seg { display:flex; background:var(--surface2); border-radius:12px; padding:3px; }
+  .seg button { flex:1; height:38px; border:0; border-radius:10px; background:transparent; color:var(--muted); font:inherit; font-size:14px; font-weight:500; cursor:pointer; transition:all .15s; }
+  .seg button.on { background:var(--surface); color:var(--text); box-shadow:0 1px 3px rgba(0,0,0,.12); }
+  .swatches { display:flex; gap:12px; margin-top:14px; padding-left:2px; }
+  .sw { width:32px; height:32px; border-radius:50%; border:0; cursor:pointer; position:relative; padding:0; }
+  .sw.on::after { content:""; position:absolute; inset:-5px; border-radius:50%; border:2px solid var(--text); }
   .stack { display:flex; flex-direction:column; gap:10px; margin-top:8px; }
 
   .menu { background:var(--surface); border-radius:var(--radius); box-shadow:var(--shadow); overflow:hidden; margin-bottom:14px; }
@@ -204,11 +236,13 @@
       <button class="icon-btn" id="lockBtn" aria-label="Lock"><svg><use href="#i-lock"/></svg></button>
     </div>
   </header>
-  <div class="search">
-    <svg><use href="#i-search"/></svg>
-    <input id="search" class="input" placeholder="തിരയുക" autocomplete="off">
+  <div class="toolbar">
+    <div class="search">
+      <svg><use href="#i-search"/></svg>
+      <input id="search" class="input" placeholder="തിരയുക" autocomplete="off">
+    </div>
+    <select id="filter" class="input filter hidden" aria-label="Platform filter"></select>
   </div>
-  <div class="chips" id="filters"></div>
   <div id="list"></div>
   <button class="fab" id="addBtn" aria-label="Add"><svg><use href="#i-plus"/></svg></button>
 </section>
@@ -222,7 +256,9 @@
     <h2 id="formTitle">പുതിയ അക്കൗണ്ട്</h2>
     <button class="icon-btn muted" data-close><svg><use href="#i-x"/></svg></button>
   </div>
-  <div class="chips" id="platformChips"></div>
+  <label class="lbl">Platform</label>
+  <div class="field"><select id="fPlatform" class="input"></select></div>
+  <div class="field hidden" id="customWrap"><input id="fCustom" class="input" placeholder="Platform-ന്റെ പേര് (ഉദാ: Snapchat, LinkedIn)" autocomplete="off"></div>
   <label class="lbl">Label</label>
   <div class="field"><input id="fLabel" class="input" placeholder="ഉദാ: Personal, Business" autocomplete="off"></div>
   <label class="lbl">Username / Email</label>
@@ -249,6 +285,15 @@
   <div class="sheet-head">
     <h2>Settings</h2>
     <button class="icon-btn muted" data-close><svg><use href="#i-x"/></svg></button>
+  </div>
+  <div class="panel">
+    <div class="panel-t">Theme</div>
+    <div class="seg" id="modeSeg">
+      <button data-mode="system">Auto</button>
+      <button data-mode="light">Light</button>
+      <button data-mode="dark">Dark</button>
+    </div>
+    <div class="swatches" id="swatches"></div>
   </div>
   <div class="menu">
     <button id="exportBtn"><svg><use href="#i-down"/></svg><span>Backup എടുക്കുക<small>Encrypted ഫയൽ ആയി download ചെയ്യും</small></span></button>
@@ -282,8 +327,8 @@
   const $ = id => document.getElementById(id);
   const icon = n => `<svg><use href="#i-${n}"/></svg>`;
 
-  const PLATFORMS = ["Instagram", "Facebook", "Threads", "Gmail", "WhatsApp", "X", "YouTube", "Telegram", "Bank", "Other"];
-  const TINT = { Instagram:"#e1306c", Facebook:"#1877f2", Threads:"#777", Gmail:"#ea4335", WhatsApp:"#25d366", X:"#777", YouTube:"#ff0033", Telegram:"#229ed9", Bank:"#c79a2b", Other:"#8a8a85" };
+  const PLATFORMS = ["Instagram", "Facebook", "Threads", "Gmail", "WhatsApp", "X", "YouTube", "Telegram", "Snapchat", "LinkedIn", "Bank", "Other"];
+  const TINT = { Instagram:"#e1306c", Facebook:"#1877f2", Threads:"#777", Gmail:"#ea4335", WhatsApp:"#25d366", X:"#777", YouTube:"#ff0033", Telegram:"#229ed9", Snapchat:"#e8c500", LinkedIn:"#0a66c2", Bank:"#c79a2b", Other:"#8a8a85" };
 
   /*
    * Storage format v2:
@@ -296,7 +341,7 @@
   let dekRaw = null;    // Uint8Array, memory only
   let key = null;       // CryptoKey for DEK
   let entries = [];
-  let editingId = null, lockTimer = null, filter = "All", formPlatform = "Instagram", openId = null;
+  let editingId = null, lockTimer = null, filter = "All", openId = null;
   let holdLock = false; // true while a system dialog (file picker, biometric) is open
 
   // ---------- crypto ----------
@@ -503,18 +548,20 @@
 
   // ---------- list ----------
   function renderFilters() {
-    const used = ["All", ...PLATFORMS.filter(p => entries.some(e => e.platform === p))];
-    if (!used.includes(filter)) filter = "All";
-    const box = $("filters"); box.innerHTML = "";
-    box.classList.toggle("hidden", used.length <= 2);
-    for (const p of used) {
-      const b = document.createElement("button");
-      b.className = "chip" + (p === filter ? " on" : "");
-      b.textContent = p === "All" ? "എല്ലാം" : p;
-      b.onclick = () => { filter = p; render(); };
-      box.appendChild(b);
-    }
+    const used = [...new Set(entries.map(e => e.platform))].sort((a, b) => {
+      const ia = PLATFORMS.indexOf(a), ib = PLATFORMS.indexOf(b);
+      return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib) || a.localeCompare(b);
+    });
+    if (filter !== "All" && !used.includes(filter)) filter = "All";
+    const sel = $("filter");
+    sel.classList.toggle("hidden", used.length < 2);
+    sel.classList.toggle("on", filter !== "All");
+    sel.innerHTML = "";
+    sel.add(new Option("എല്ലാം", "All"));
+    for (const p of used) sel.add(new Option(p, p));
+    sel.value = filter;
   }
+  $("filter").onchange = e => { filter = e.target.value; openId = null; render(); };
   function render() {
     renderFilters();
     const q = $("search").value.trim().toLowerCase();
@@ -581,21 +628,19 @@
   }
 
   // ---------- form ----------
-  function renderPlatformChips() {
-    const box = $("platformChips"); box.innerHTML = "";
-    for (const p of PLATFORMS) {
-      const b = document.createElement("button");
-      b.className = "chip" + (p === formPlatform ? " on" : "");
-      b.textContent = p; b.type = "button";
-      b.onclick = () => { formPlatform = p; renderPlatformChips(); };
-      box.appendChild(b);
-    }
-  }
+  (function fillPlatforms() {
+    for (const p of PLATFORMS) $("fPlatform").add(new Option(p === "Other" ? "Other (വേറെ)" : p, p));
+  })();
+  function syncCustom() { $("customWrap").classList.toggle("hidden", $("fPlatform").value !== "Other"); }
+  $("fPlatform").onchange = () => { syncCustom(); if ($("fPlatform").value === "Other") $("fCustom").focus(); };
   function openForm(e) {
     editingId = e ? e.id : null;
     $("formTitle").textContent = e ? "എഡിറ്റ് ചെയ്യുക" : "പുതിയ അക്കൗണ്ട്";
-    formPlatform = e ? (PLATFORMS.includes(e.platform) ? e.platform : "Other") : (filter !== "All" ? filter : "Instagram");
-    renderPlatformChips();
+    const pl = e ? e.platform : (filter !== "All" ? filter : "Instagram");
+    const known = PLATFORMS.includes(pl) && pl !== "Other";
+    $("fPlatform").value = known ? pl : "Other";
+    $("fCustom").value = known || pl === "Other" ? "" : pl;
+    syncCustom();
     $("fLabel").value = e ? e.label : "";
     $("fUser").value = e ? e.user : "";
     $("fPass").value = e ? e.pass : "";
@@ -604,7 +649,7 @@
     $("deleteBtn").classList.toggle("hidden", !e);
     openSheet("formSheet");
   }
-  function closeForm() { closeSheets(); editingId = null; for (const id of ["fUser", "fPass", "fNotes", "fLabel"]) $(id).value = ""; }
+  function closeForm() { closeSheets(); editingId = null; for (const id of ["fUser", "fPass", "fNotes", "fLabel", "fCustom"]) $(id).value = ""; }
   $("addBtn").onclick = () => openForm(null);
   $("togglePass").onclick = () => { $("fPass").type = $("fPass").type === "password" ? "text" : "password"; };
   $("genBtn").onclick = () => { $("fPass").value = generate(16); $("fPass").type = "text"; };
@@ -621,7 +666,8 @@
   }
 
   $("saveBtn").onclick = async () => {
-    const item = { platform: formPlatform, label: $("fLabel").value.trim(), user: $("fUser").value.trim(), pass: $("fPass").value, notes: $("fNotes").value, updated: Date.now() };
+    const sel = $("fPlatform").value, custom = $("fCustom").value.trim();
+    const item = { platform: sel === "Other" ? (custom || "Other") : sel, label: $("fLabel").value.trim(), user: $("fUser").value.trim(), pass: $("fPass").value, notes: $("fNotes").value, updated: Date.now() };
     if (!item.user && !item.pass) return toast("Username അല്ലെങ്കിൽ password നൽകുക");
     if (editingId) { const i = entries.findIndex(x => x.id === editingId); entries[i] = { ...entries[i], ...item }; openId = editingId; }
     else { const id = crypto.randomUUID ? crypto.randomUUID() : b64(rand(12)); entries.push({ id, created: Date.now(), ...item }); }
@@ -708,6 +754,36 @@
     if (prompt("എല്ലാ ഡാറ്റയും സ്ഥിരമായി പോകും. ഉറപ്പാണെങ്കിൽ DELETE എന്ന് ടൈപ്പ് ചെയ്യുക:") !== "DELETE") return;
     localStorage.removeItem(STORE); lock(); toast("എല്ലാം ഡിലീറ്റ് ചെയ്തു");
   };
+
+  // ---------- theme ----------
+  const THEME_KEY = "myvault.theme";
+  const ACCENTS = { mono:null, blue:"#3b6ef5", violet:"#7c5cf0", green:"#1f9d6b", rose:"#e14b7a", orange:"#ea7a1f" };
+  let theme = { mode:"system", accent:"mono" };
+  try { theme = { ...theme, ...(JSON.parse(localStorage.getItem(THEME_KEY)) || {}) }; } catch {}
+  const darkMq = matchMedia("(prefers-color-scheme: dark)");
+  function applyTheme() {
+    const r = document.documentElement;
+    r.dataset.mode = theme.mode;
+    if (theme.accent === "mono") delete r.dataset.accent; else r.dataset.accent = theme.accent;
+    const dark = theme.mode === "dark" || (theme.mode === "system" && darkMq.matches);
+    $("themeColor").content = dark ? "#0b0b0c" : "#f6f6f4";
+    document.querySelectorAll("#modeSeg button").forEach(b => b.classList.toggle("on", b.dataset.mode === theme.mode));
+    document.querySelectorAll("#swatches .sw").forEach(b => b.classList.toggle("on", b.dataset.accent === theme.accent));
+    // mono swatch shows the current text colour
+    const mono = document.querySelector('#swatches [data-accent="mono"]');
+    if (mono) mono.style.background = dark ? "#f2f2f2" : "#111111";
+  }
+  function saveTheme() { localStorage.setItem(THEME_KEY, JSON.stringify(theme)); applyTheme(); }
+  for (const [name, col] of Object.entries(ACCENTS)) {
+    const b = document.createElement("button");
+    b.className = "sw"; b.dataset.accent = name; b.setAttribute("aria-label", name);
+    if (col) b.style.background = col;
+    b.onclick = () => { theme.accent = name; saveTheme(); };
+    $("swatches").appendChild(b);
+  }
+  document.querySelectorAll("#modeSeg button").forEach(b => b.onclick = () => { theme.mode = b.dataset.mode; saveTheme(); });
+  darkMq.addEventListener("change", applyTheme);
+  applyTheme();
 
   // offline app (only when served from a website)
   if ("serviceWorker" in navigator && window.isSecureContext && location.protocol !== "file:") {
