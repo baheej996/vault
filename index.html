@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ml">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -45,7 +45,7 @@
   * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
   html,body { height:100%; }
   body { margin:0; background:var(--bg); color:var(--text);
-    font:15px/1.45 -apple-system,BlinkMacSystemFont,"Inter","Segoe UI","Noto Sans Malayalam",system-ui,sans-serif;
+    font:15px/1.45 -apple-system,BlinkMacSystemFont,"Inter","Segoe UI",system-ui,sans-serif;
     -webkit-font-smoothing:antialiased; }
   .hidden { display:none !important; }
   svg { width:20px; height:20px; stroke:currentColor; fill:none; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; flex-shrink:0; }
@@ -206,23 +206,23 @@
 <!-- ============ SETUP ============ -->
 <section id="setup" class="auth hidden">
   <div class="logo"><svg><use href="#i-lock"/></svg></div>
-  <h1>Vault ഉണ്ടാക്കാം</h1>
-  <p>ഒരു Master Password തിരഞ്ഞെടുക്കുക. ഇത് മറന്നാൽ ഡാറ്റ തിരിച്ചു കിട്ടില്ല.</p>
+  <h1>Create your vault</h1>
+  <p>Choose a master password. If you forget it, your data cannot be recovered.</p>
   <div class="field"><input id="newMaster" class="input" type="password" placeholder="Master Password" autocomplete="new-password"></div>
   <div class="meter" id="meter"><i></i><i></i><i></i><i></i></div>
-  <div class="field"><input id="newMaster2" class="input" type="password" placeholder="വീണ്ടും ടൈപ്പ് ചെയ്യുക" autocomplete="new-password"></div>
+  <div class="field"><input id="newMaster2" class="input" type="password" placeholder="Confirm password" autocomplete="new-password"></div>
   <div class="error" id="setupMsg"></div>
-  <button class="btn" id="createBtn">തുടങ്ങാം</button>
-  <button class="link" id="importFromSetup">Backup-ൽ നിന്ന് restore ചെയ്യുക</button>
+  <button class="btn" id="createBtn">Get started</button>
+  <button class="link" id="importFromSetup">Restore from a backup</button>
 </section>
 
 <!-- ============ LOCK ============ -->
 <section id="lock" class="auth hidden">
   <div class="logo"><svg><use href="#i-lock"/></svg></div>
   <h1>Vault</h1>
-  <p id="lockSub">തുറക്കാൻ Master Password നൽകുക</p>
+  <p id="lockSub">Enter your master password to unlock</p>
   <button class="btn bio-btn hidden" id="bioBtn"><svg><use href="#i-finger"/></svg>Fingerprint / Face</button>
-  <div class="or hidden" id="orLine">അല്ലെങ്കിൽ password</div>
+  <div class="or hidden" id="orLine">or use password</div>
   <div class="field"><input id="master" class="input" type="password" placeholder="Master Password" autocomplete="current-password"></div>
   <div class="error" id="lockMsg"></div>
   <button class="btn" id="unlockBtn">Unlock</button>
@@ -240,7 +240,7 @@
   <div class="toolbar">
     <div class="search">
       <svg><use href="#i-search"/></svg>
-      <input id="search" class="input" placeholder="തിരയുക" autocomplete="off">
+      <input id="search" class="input" placeholder="Search" autocomplete="off">
     </div>
     <select id="filter" class="input filter hidden" aria-label="Platform filter"></select>
   </div>
@@ -254,14 +254,14 @@
 <div class="sheet" id="formSheet">
   <div class="grab"></div>
   <div class="sheet-head">
-    <div><h2 id="formTitle">പുതിയ അക്കൗണ്ട്</h2><div class="draft-note hidden" id="draftNote">പകുതിയാക്കിയത് തുടരുന്നു</div></div>
+    <div><h2 id="formTitle">New account</h2><div class="draft-note hidden" id="draftNote">Continuing unsaved draft</div></div>
     <button class="icon-btn muted" data-close><svg><use href="#i-x"/></svg></button>
   </div>
   <label class="lbl">Platform</label>
   <div class="field"><select id="fPlatform" class="input"></select></div>
-  <div class="field hidden" id="customWrap"><input id="fCustom" class="input" placeholder="Platform-ന്റെ പേര് (ഉദാ: Snapchat, LinkedIn)" autocomplete="off"></div>
+  <div class="field hidden" id="customWrap"><input id="fCustom" class="input" placeholder="Platform name (e.g. Amazon, Paytm)" autocomplete="off"></div>
   <label class="lbl">Label</label>
-  <div class="field"><input id="fLabel" class="input" placeholder="ഉദാ: Personal, Business" autocomplete="off"></div>
+  <div class="field"><input id="fLabel" class="input" placeholder="e.g. Personal, Business" autocomplete="off"></div>
   <label class="lbl">Username / Email</label>
   <div class="field"><input id="fUser" class="input" autocomplete="off" autocapitalize="off" spellcheck="false"></div>
   <label class="lbl">Password</label>
@@ -277,7 +277,7 @@
   <div class="stack">
     <button class="btn" id="saveBtn">Save</button>
     <button class="btn danger hidden" id="deleteBtn">Delete</button>
-    <button class="btn ghost hidden" id="discardBtn">മാറ്റങ്ങൾ ഒഴിവാക്കുക</button>
+    <button class="btn ghost hidden" id="discardBtn">Discard changes</button>
   </div>
 </div>
 
@@ -298,31 +298,31 @@
     <div class="swatches" id="swatches"></div>
   </div>
   <div class="panel">
-    <div class="panel-t">മറ്റ് app-ലേക്ക് പോയാൽ lock ആകുന്നത്</div>
+    <div class="panel-t">Lock after leaving the app</div>
     <div class="seg" id="graceSeg">
-      <button data-grace="0">ഉടനെ</button>
-      <button data-grace="30">30 സെ.</button>
-      <button data-grace="60">1 മി.</button>
-      <button data-grace="300">5 മി.</button>
+      <button data-grace="0">Instantly</button>
+      <button data-grace="30">30 sec</button>
+      <button data-grace="60">1 min</button>
+      <button data-grace="300">5 min</button>
     </div>
   </div>
   <div class="menu">
-    <button id="exportBtn"><svg><use href="#i-down"/></svg><span>Backup എടുക്കുക<small>Encrypted ഫയൽ ആയി download ചെയ്യും</small></span></button>
-    <button id="importBtn"><svg><use href="#i-up"/></svg><span>Backup restore ചെയ്യുക<small>പഴയ backup-ൽ നിന്ന് ചേർക്കുക</small></span></button>
+    <button id="exportBtn"><svg><use href="#i-down"/></svg><span>Export backup<small>Downloads an encrypted file</small></span></button>
+    <button id="importBtn"><svg><use href="#i-up"/></svg><span>Restore backup<small>Add accounts from a backup file</small></span></button>
     <button id="bioToggle"><svg><use href="#i-finger"/></svg><span>Fingerprint / Face Unlock<small id="bioStatus"></small></span><i class="switch" id="bioSwitch"></i></button>
-    <button id="changeMasterBtn"><svg><use href="#i-key"/></svg><span>Master Password മാറ്റുക</span><svg class="chev"><use href="#i-chev"/></svg></button>
+    <button id="changeMasterBtn"><svg><use href="#i-key"/></svg><span>Change master password</span><svg class="chev"><use href="#i-chev"/></svg></button>
   </div>
   <div class="hidden" id="changeBox" style="margin-bottom:14px">
-    <div class="field"><input id="oldM" class="input" type="password" placeholder="ഇപ്പോഴത്തെ password"></div>
-    <div class="field"><input id="newM" class="input" type="password" placeholder="പുതിയ password (10+)"></div>
-    <div class="field"><input id="newM2" class="input" type="password" placeholder="പുതിയത് വീണ്ടും"></div>
+    <div class="field"><input id="oldM" class="input" type="password" placeholder="Current password"></div>
+    <div class="field"><input id="newM" class="input" type="password" placeholder="New password (10+ characters)"></div>
+    <div class="field"><input id="newM2" class="input" type="password" placeholder="Confirm new password"></div>
     <div class="error" id="changeMsg"></div>
-    <button class="btn" id="doChange">മാറ്റുക</button>
+    <button class="btn" id="doChange">Change</button>
   </div>
   <div class="menu">
-    <button class="red" id="wipeBtn"><svg><use href="#i-trash"/></svg><span>എല്ലാം ഡിലീറ്റ് ചെയ്യുക</span></button>
+    <button class="red" id="wipeBtn"><svg><use href="#i-trash"/></svg><span>Delete all data</span></button>
   </div>
-  <p class="note-box">ഡാറ്റ ഈ device-ൽ മാത്രം, encrypted ആയി സൂക്ഷിക്കുന്നു. 5 മിനിറ്റ് ഒന്നും ചെയ്യാതിരുന്നാൽ തനിയെ lock ആകും. പകുതിയാക്കിയ ഡാറ്റ encrypted ആയി സൂക്ഷിക്കും, unlock ചെയ്യുമ്പോൾ തിരികെ കിട്ടും. ഇടയ്ക്കിടെ backup എടുത്ത് സുരക്ഷിതമായി വെക്കുക.</p>
+  <p class="note-box">Your data is stored only on this device, encrypted. The vault locks after 5 minutes of inactivity. Unsaved drafts are kept encrypted and restored when you unlock. Export a backup regularly and keep it somewhere safe.</p>
 </div>
 
 <div class="toast" id="toast"></div>
@@ -482,7 +482,7 @@
 
   async function start() {
     if (!window.crypto || !crypto.subtle) {
-      document.body.innerHTML = "<div class='auth'><h1>ഇവിടെ പ്രവർത്തിക്കില്ല</h1><p>Chrome / Safari / Firefox-ന്റെ പുതിയ version-ൽ തുറക്കുക.</p></div>";
+      document.body.innerHTML = "<div class='auth'><h1>Not supported</h1><p>Please open this in a recent version of Chrome, Safari or Firefox.</p></div>";
       return;
     }
     vault = loadStored();
@@ -491,7 +491,7 @@
     const bio = !!vault.bio && await bioAvailable();
     $("bioBtn").classList.toggle("hidden", !bio);
     $("orLine").classList.toggle("hidden", !bio);
-    $("lockSub").textContent = bio ? "Fingerprint / Face ഉപയോഗിച്ച് തുറക്കുക" : "തുറക്കാൻ Master Password നൽകുക";
+    $("lockSub").textContent = bio ? "Unlock with fingerprint or face" : "Enter your master password to unlock";
     if (!bio) $("master").focus();
   }
 
@@ -508,15 +508,15 @@
   });
   async function create() {
     const p = $("newMaster").value, p2 = $("newMaster2").value;
-    if (p.length < 10) return msg("setupMsg", "കുറഞ്ഞത് 10 അക്ഷരം വേണം");
-    if (p !== p2) return msg("setupMsg", "രണ്ടും ഒരുപോലെയല്ല");
+    if (p.length < 10) return msg("setupMsg", "Use at least 10 characters");
+    if (p !== p2) return msg("setupMsg", "Passwords don't match");
     msg("setupMsg", "");
-    busy($("createBtn"), true, "ഉണ്ടാക്കുന്നു…");
+    busy($("createBtn"), true, "Creating…");
     await freshVault(p, []);
     $("newMaster").value = $("newMaster2").value = "";
     busy($("createBtn"), false);
     openVault();
-    if (await bioAvailable()) setTimeout(() => toast("Settings-ൽ Fingerprint / Face ഓൺ ആക്കാം"), 600);
+    if (await bioAvailable()) setTimeout(() => toast("Tip: turn on fingerprint / face unlock in Settings"), 600);
   }
   $("createBtn").onclick = create;
   $("newMaster2").addEventListener("keydown", e => { if (e.key === "Enter") create(); });
@@ -526,7 +526,7 @@
   async function unlock() {
     const p = $("master").value;
     if (!p || $("unlockBtn").disabled) return;
-    busy($("unlockBtn"), true, "തുറക്കുന്നു…");
+    busy($("unlockBtn"), true, "Unlocking…");
     try {
       const r = await openWithPassword(p, vault);
       if (r.legacy) await freshVault(p, r.entries);       // upgrade old format
@@ -535,7 +535,7 @@
       openVault(); await restoreDraft();
     } catch {
       fails++;
-      msg("lockMsg", "Password തെറ്റാണ്");
+      msg("lockMsg", "Wrong password");
       await new Promise(r => setTimeout(r, Math.min(1000 * 2 ** (fails - 1), 30000)));
     }
     busy($("unlockBtn"), false);
@@ -546,7 +546,7 @@
     msg("lockMsg", "");
     try { await withHold(unlockBio); openVault(); await restoreDraft(); }
     catch (e) {
-      msg("lockMsg", e && e.name === "NotAllowedError" ? "റദ്ദാക്കി. വീണ്ടും ശ്രമിക്കുക അല്ലെങ്കിൽ password ഉപയോഗിക്കുക" : "Fingerprint / Face പറ്റിയില്ല. Password ഉപയോഗിക്കുക");
+      msg("lockMsg", e && e.name === "NotAllowedError" ? "Cancelled. Try again or use your password" : "Fingerprint / face didn't work. Use your password");
       $("master").focus();
     }
   };
@@ -591,7 +591,7 @@
     sel.classList.toggle("hidden", used.length < 2);
     sel.classList.toggle("on", filter !== "All");
     sel.innerHTML = "";
-    sel.add(new Option("എല്ലാം", "All"));
+    sel.add(new Option("All", "All"));
     for (const p of used) sel.add(new Option(p, p));
     sel.value = filter;
   }
@@ -603,12 +603,12 @@
       .filter(e => filter === "All" || e.platform === filter)
       .filter(e => !q || [e.platform, e.label, e.user, e.notes].join(" ").toLowerCase().includes(q))
       .sort((a, b) => (a.platform + a.label).localeCompare(b.platform + b.label));
-    $("countText").textContent = `${entries.length} അക്കൗണ്ടുകൾ`;
+    $("countText").textContent = `${entries.length} ${entries.length === 1 ? "account" : "accounts"}`;
     const list = $("list"); list.innerHTML = ""; list.className = "";
     if (!shown.length) {
       list.innerHTML = entries.length
-        ? `<div class="empty"><b>ഒന്നും കണ്ടില്ല</b>വേറെ വാക്ക് കൊണ്ട് തിരയൂ</div>`
-        : `<div class="empty"><div class="logo">${icon("lock")}</div><b>Vault കാലിയാണ്</b>താഴെയുള്ള + അമർത്തി ആദ്യത്തെ അക്കൗണ്ട് ചേർക്കൂ</div>`;
+        ? `<div class="empty"><b>No results</b>Try a different search</div>`
+        : `<div class="empty"><div class="logo">${icon("lock")}</div><b>Your vault is empty</b>Tap + to add your first account</div>`;
       return;
     }
     list.className = "list";
@@ -646,8 +646,8 @@
       if (!was) { it.classList.add("open"); openId = e.id; } else openId = null;
     };
     it.querySelector('[data-a="sp"]').onclick = () => { vis = !vis; pw.textContent = vis ? e.pass : "••••••••••"; };
-    it.querySelector('[data-a="cp"]').onclick = () => copy(e.pass, "Password copy ചെയ്തു");
-    it.querySelector('[data-a="cu"]').onclick = () => copy(e.user, "Username copy ചെയ്തു");
+    it.querySelector('[data-a="cp"]').onclick = () => copy(e.pass, "Password copied");
+    it.querySelector('[data-a="cu"]').onclick = () => copy(e.user, "Username copied");
     it.querySelector('[data-a="ed"]').onclick = () => openForm(e);
     return it;
   }
@@ -658,12 +658,12 @@
       await navigator.clipboard.writeText(text);
       toast(note);
       setTimeout(async () => { try { if ((await navigator.clipboard.readText()) === text) await navigator.clipboard.writeText(""); } catch { try { await navigator.clipboard.writeText(""); } catch {} } }, 30000);
-    } catch { toast("Copy പറ്റിയില്ല"); }
+    } catch { toast("Couldn't copy"); }
   }
 
   // ---------- form ----------
   (function fillPlatforms() {
-    for (const p of PLATFORMS) $("fPlatform").add(new Option(p === "Other" ? "Other (വേറെ)" : p, p));
+    for (const p of PLATFORMS) $("fPlatform").add(new Option(p === "Other" ? "Other" : p, p));
   })();
   function syncCustom() { $("customWrap").classList.toggle("hidden", $("fPlatform").value !== "Other"); }
   $("fPlatform").onchange = () => { syncCustom(); if ($("fPlatform").value === "Other") $("fCustom").focus(); };
@@ -698,14 +698,14 @@
     if (draft && draft.id && !entries.some(x => x.id === draft.id)) draft.id = null;
     if (draft && draft.open) {
       openForm(draft.id ? entries.find(x => x.id === draft.id) : null);
-      toast("പകുതിയാക്കിയത് തിരിച്ചെടുത്തു");
+      toast("Unsaved draft restored");
     }
   }
   function clearDraft() { draft = null; delete vault.draft; }
 
   function openForm(e) {
     editingId = e ? e.id : null;
-    $("formTitle").textContent = e ? "എഡിറ്റ് ചെയ്യുക" : "പുതിയ അക്കൗണ്ട്";
+    $("formTitle").textContent = e ? "Edit account" : "New account";
     const pl = e ? e.platform : (filter !== "All" ? filter : "Instagram");
     const known = PLATFORMS.includes(pl) && pl !== "Other";
     $("fPlatform").value = known ? pl : "Other";
@@ -728,7 +728,7 @@
   }
   function closeForm() { clearDraft(); closeSheets(); clearDraft(); editingId = null; for (const id of ["fUser", "fPass", "fNotes", "fLabel", "fCustom"]) $(id).value = ""; }
   $("addBtn").onclick = () => openForm(null);
-  $("discardBtn").onclick = () => { clearDraft(); save(); closeForm(); toast("ഒഴിവാക്കി"); };
+  $("discardBtn").onclick = () => { clearDraft(); save(); closeForm(); toast("Draft discarded"); };
   $("togglePass").onclick = () => { $("fPass").type = $("fPass").type === "password" ? "text" : "password"; };
   $("genBtn").onclick = () => { $("fPass").value = generate(16); $("fPass").type = "text"; };
 
@@ -746,15 +746,15 @@
   $("saveBtn").onclick = async () => {
     const sel = $("fPlatform").value, custom = $("fCustom").value.trim();
     const item = { platform: sel === "Other" ? (custom || "Other") : sel, label: $("fLabel").value.trim(), user: $("fUser").value.trim(), pass: $("fPass").value, notes: $("fNotes").value, updated: Date.now() };
-    if (!item.user && !item.pass) return toast("Username അല്ലെങ്കിൽ password നൽകുക");
+    if (!item.user && !item.pass) return toast("Enter a username or password");
     if (editingId) { const i = entries.findIndex(x => x.id === editingId); entries[i] = { ...entries[i], ...item }; openId = editingId; }
     else { const id = crypto.randomUUID ? crypto.randomUUID() : b64(rand(12)); entries.push({ id, created: Date.now(), ...item }); }
-    clearDraft(); await persist(); closeForm(); render(); toast("Save ചെയ്തു");
+    clearDraft(); await persist(); closeForm(); render(); toast("Saved");
   };
   $("deleteBtn").onclick = async () => {
-    if (!confirm("ഈ അക്കൗണ്ട് ഡിലീറ്റ് ചെയ്യട്ടെ?")) return;
+    if (!confirm("Delete this account?")) return;
     entries = entries.filter(x => x.id !== editingId);
-    clearDraft(); await persist(); closeForm(); render(); toast("ഡിലീറ്റ് ചെയ്തു");
+    clearDraft(); await persist(); closeForm(); render(); toast("Deleted");
   };
 
   // ---------- settings ----------
@@ -763,21 +763,21 @@
     $("bioSwitch").classList.toggle("on", on);
     $("bioToggle").disabled = !ok && !on;
     $("bioStatus").textContent =
-      location.protocol === "file:" ? "ഫയൽ ആയി തുറക്കുമ്പോൾ പറ്റില്ല, website ആയി തുറക്കണം" :
-      !ok ? (on ? "ഈ device-ൽ ഇപ്പോൾ ലഭ്യമല്ല" : "ഈ device / browser-ൽ ലഭ്യമല്ല") :
-      on ? "ഓൺ ആണ്" : "ഫോണിന്റെ fingerprint / face lock ഉപയോഗിച്ച് തുറക്കാം";
+      location.protocol === "file:" ? "Not available when opened as a file — open the website" :
+      !ok ? (on ? "Not available on this device right now" : "Not available on this device / browser") :
+      on ? "On" : "Unlock with your phone's fingerprint or face";
   }
   $("settingsBtn").onclick = () => { renderBio(); openSheet("settingsSheet"); };
   $("bioToggle").onclick = async () => {
     if (vault.bio) {
-      if (!confirm("Fingerprint / Face unlock ഓഫ് ആക്കട്ടെ?")) return;
-      delete vault.bio; save(); renderBio(); toast("ഓഫ് ആക്കി");
+      if (!confirm("Turn off fingerprint / face unlock?")) return;
+      delete vault.bio; save(); renderBio(); toast("Turned off");
       return;
     }
-    try { await withHold(enableBio); toast("Fingerprint / Face ഓൺ ആക്കി"); }
+    try { await withHold(enableBio); toast("Fingerprint / face unlock is on"); }
     catch (e) {
-      toast(e && e.message === "noprf" ? "ഈ ഫോൺ/browser ഇത് support ചെയ്യുന്നില്ല"
-          : e && e.name === "NotAllowedError" ? "റദ്ദാക്കി" : "പറ്റിയില്ല, വീണ്ടും ശ്രമിക്കുക");
+      toast(e && e.message === "noprf" ? "This phone / browser doesn't support it"
+          : e && e.name === "NotAllowedError" ? "Cancelled" : "Something went wrong, try again");
     }
     renderBio();
   };
@@ -787,7 +787,7 @@
     a.href = URL.createObjectURL(new Blob([JSON.stringify(copyV)], { type:"application/json" }));
     a.download = `vault-backup-${new Date().toISOString().slice(0, 10)}.json`;
     a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
-    toast("Backup download ചെയ്തു");
+    toast("Backup downloaded");
   };
   const pickFile = () => {
     holdLock = true;
@@ -799,38 +799,38 @@
     const f = ev.target.files[0]; ev.target.value = "";
     holdLock = false;
     if (!f) return;
-    if (!key && loadStored()) return alert("ആദ്യം Vault unlock ചെയ്യുക, പിന്നെ Settings-ൽ നിന്ന് restore ചെയ്യുക.");
+    if (!key && loadStored()) return alert("Unlock your vault first, then restore from Settings.");
     let blob;
-    try { blob = JSON.parse(await f.text()); if (blob.app !== "myvault") throw 0; } catch { return alert("ഇത് ശരിയായ backup ഫയൽ അല്ല."); }
-    const p = prompt("ഈ backup-ന്റെ Master Password നൽകുക:");
+    try { blob = JSON.parse(await f.text()); if (blob.app !== "myvault") throw 0; } catch { return alert("This is not a valid backup file."); }
+    const p = prompt("Enter the master password for this backup:");
     if (!p) return;
     let r;
-    try { r = await openWithPassword(p, blob); } catch { return alert("Password തെറ്റാണ്."); }
+    try { r = await openWithPassword(p, blob); } catch { return alert("Wrong password."); }
     if (key) {
       const map = new Map(entries.map(e => [e.id, e]));
       for (const e of r.entries) if (!map.has(e.id) || (e.updated || 0) > (map.get(e.id).updated || 0)) map.set(e.id, e);
       entries = [...map.values()];
-      await persist(); closeSheets(); render(); toast(`${r.entries.length} എണ്ണം ചേർത്തു`);
+      await persist(); closeSheets(); render(); toast(`Imported ${r.entries.length} accounts`);
     } else {
-      await freshVault(p, r.entries); openVault(); toast("Restore ചെയ്തു");
+      await freshVault(p, r.entries); openVault(); toast("Backup restored");
     }
   };
   $("changeMasterBtn").onclick = () => $("changeBox").classList.toggle("hidden");
   $("doChange").onclick = async () => {
     const o = $("oldM").value, n = $("newM").value, n2 = $("newM2").value;
-    if (n.length < 10) return msg("changeMsg", "പുതിയത് കുറഞ്ഞത് 10 അക്ഷരം വേണം");
-    if (n !== n2) return msg("changeMsg", "പുതിയ password-കൾ ഒരുപോലെയല്ല");
-    busy($("doChange"), true, "മാറ്റുന്നു…");
+    if (n.length < 10) return msg("changeMsg", "New password needs at least 10 characters");
+    if (n !== n2) return msg("changeMsg", "New passwords don't match");
+    busy($("doChange"), true, "Changing…");
     try { await openWithPassword(o, vault); }
-    catch { busy($("doChange"), false); return msg("changeMsg", "ഇപ്പോഴത്തെ password തെറ്റാണ്"); }
+    catch { busy($("doChange"), false); return msg("changeMsg", "Current password is wrong"); }
     await setPassword(n); save();
     for (const id of ["oldM", "newM", "newM2"]) $(id).value = "";
     busy($("doChange"), false);
-    msg("changeMsg", "മാറ്റി. പുതിയ backup എടുക്കാൻ മറക്കരുത്.", true);
+    msg("changeMsg", "Changed. Remember to export a new backup.", true);
   };
   $("wipeBtn").onclick = () => {
-    if (prompt("എല്ലാ ഡാറ്റയും സ്ഥിരമായി പോകും. ഉറപ്പാണെങ്കിൽ DELETE എന്ന് ടൈപ്പ് ചെയ്യുക:") !== "DELETE") return;
-    localStorage.removeItem(STORE); lock(); toast("എല്ലാം ഡിലീറ്റ് ചെയ്തു");
+    if (prompt("All data will be permanently deleted. Type DELETE to confirm:") !== "DELETE") return;
+    localStorage.removeItem(STORE); lock(); toast("All data deleted");
   };
 
   // ---------- auto-lock preference ----------
